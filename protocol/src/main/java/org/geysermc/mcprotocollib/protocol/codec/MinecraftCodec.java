@@ -239,8 +239,8 @@ import org.geysermc.mcprotocollib.protocol.packet.status.serverbound.Serverbound
 
 public class MinecraftCodec {
     public static final PacketCodec CODEC = PacketCodec.builder()
-            .protocolVersion((1 << 30) | 339)
-            .minecraftVersion("26.4 Snapshot 1")
+            .protocolVersion((1 << 30) | 341)
+            .minecraftVersion("26.4 Snapshot 3")
             .state(ProtocolState.HANDSHAKE, MinecraftPacketRegistry.builder()
                     .registerServerboundPacket(ClientIntentionPacket.class, ClientIntentionPacket::new)
             )

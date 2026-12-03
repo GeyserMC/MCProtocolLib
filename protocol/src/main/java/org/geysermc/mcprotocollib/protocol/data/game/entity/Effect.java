@@ -40,7 +40,8 @@ public enum Effect {
     WEAVING,
     OOZING,
     INFESTED,
-    BREATH_OF_THE_NAUTILUS;
+    BREATH_OF_THE_NAUTILUS,
+    FREEZING;
 
     public static final Effect[] VALUES = values();
 
