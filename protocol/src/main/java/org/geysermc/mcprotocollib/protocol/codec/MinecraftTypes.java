@@ -992,7 +992,6 @@ public class MinecraftTypes {
     public static PlayerSpawnInfo readPlayerSpawnInfo(ByteBuf buf) {
         int dimension = MinecraftTypes.readVarInt(buf);
         Key worldName = MinecraftTypes.readResourceLocation(buf);
-        long hashedSeed = buf.readLong();
         GameMode gameMode = GameMode.byId(buf.readByte());
         GameMode previousGamemode = GameMode.byNullableId(buf.readByte());
         boolean debug = buf.readBoolean();
@@ -1000,13 +999,12 @@ public class MinecraftTypes {
         GlobalPos lastDeathPos = MinecraftTypes.readNullable(buf, MinecraftTypes::readGlobalPos);
         int portalCooldown = MinecraftTypes.readVarInt(buf);
         int seaLevel = MinecraftTypes.readVarInt(buf);
-        return new PlayerSpawnInfo(dimension, worldName, hashedSeed, gameMode, previousGamemode, debug, flat, lastDeathPos, portalCooldown, seaLevel);
+        return new PlayerSpawnInfo(dimension, worldName, gameMode, previousGamemode, debug, flat, lastDeathPos, portalCooldown, seaLevel);
     }
 
     public static void writePlayerSpawnInfo(ByteBuf buf, PlayerSpawnInfo info) {
         MinecraftTypes.writeVarInt(buf, info.getDimension());
         MinecraftTypes.writeResourceLocation(buf, info.getWorldName());
-        buf.writeLong(info.getHashedSeed());
         buf.writeByte(info.getGameMode().ordinal());
         buf.writeByte(GameMode.toNullableId(info.getPreviousGamemode()));
         buf.writeBoolean(info.isDebug());

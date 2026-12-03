@@ -205,7 +205,8 @@ public class ServerListener extends SessionAdapter {
                         new PlayerInfo(0, 20, new ArrayList<>()),
                         new VersionInfo(protocol.getCodec().getMinecraftVersion(), protocol.getCodec().getProtocolVersion()),
                         null,
-                        false
+                        false,
+                        null
                 );
             }
 

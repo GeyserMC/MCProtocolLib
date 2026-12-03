@@ -24,7 +24,8 @@ public class ClientboundStatusResponsePacketTest extends PacketTest {
                         )),
                         new VersionInfo(MinecraftCodec.CODEC.getMinecraftVersion(), MinecraftCodec.CODEC.getProtocolVersion()),
                         null,
-                        false
+                        false,
+                        null
                 )
         ));
     }

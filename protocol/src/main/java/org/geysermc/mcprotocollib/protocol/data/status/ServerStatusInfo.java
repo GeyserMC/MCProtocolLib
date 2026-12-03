@@ -16,4 +16,5 @@ public class ServerStatusInfo {
     private @Nullable VersionInfo versionInfo;
     private byte @Nullable [] iconPng;
     private boolean enforcesSecureChat;
+    private @Nullable String contact;
 }

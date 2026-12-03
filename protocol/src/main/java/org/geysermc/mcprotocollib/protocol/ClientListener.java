@@ -143,7 +143,7 @@ public class ClientListener extends SessionAdapter {
             } else if (packet instanceof ClientboundTransferPacket transferPacket) {
                 if (session.getFlag(MinecraftConstants.FOLLOW_TRANSFERS, true)) {
                     ClientNetworkSession newSession = new ClientNetworkSession(
-                        InetSocketAddress.createUnresolved(transferPacket.getHost(), transferPacket.getPort()),
+                        InetSocketAddress.createUnresolved(transferPacket.getHostString(), transferPacket.getPort()),
                         session.getPacketProtocol(),
                         session.getPacketHandlerExecutor(),
                         session.getLocalAddress(),
@@ -171,7 +171,7 @@ public class ClientListener extends SessionAdapter {
             }else if (packet instanceof ClientboundTransferPacket transferPacket) {
                 if (session.getFlag(MinecraftConstants.FOLLOW_TRANSFERS, true)) {
                     ClientNetworkSession newSession = new ClientNetworkSession(
-                        InetSocketAddress.createUnresolved(transferPacket.getHost(), transferPacket.getPort()),
+                        InetSocketAddress.createUnresolved(transferPacket.getHostString(), transferPacket.getPort()),
                         session.getPacketProtocol(),
                         session.getPacketHandlerExecutor(),
                         session.getLocalAddress(),

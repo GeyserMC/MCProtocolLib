@@ -75,7 +75,8 @@ public class MinecraftProtocolTest {
                             new PlayerInfo(100, 0, new ArrayList<>()),
                             new VersionInfo(MinecraftCodec.CODEC.getMinecraftVersion(), MinecraftCodec.CODEC.getProtocolVersion()),
                             null,
-                            false
+                            false,
+                            null
                     )
             );
 
@@ -93,7 +94,6 @@ public class MinecraftProtocolTest {
                             new PlayerSpawnInfo(
                                     0,
                                     Key.key("minecraft:world"),
-                                    100,
                                     GameMode.SURVIVAL,
                                     GameMode.SURVIVAL,
                                     false,

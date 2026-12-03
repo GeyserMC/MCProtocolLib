@@ -12,6 +12,8 @@ import io.netty.handler.codec.haproxy.HAProxyProxiedProtocol;
 import io.netty.handler.proxy.HttpProxyHandler;
 import io.netty.handler.proxy.Socks4ProxyHandler;
 import io.netty.handler.proxy.Socks5ProxyHandler;
+import lombok.Builder;
+import lombok.With;
 import org.geysermc.mcprotocollib.network.BuiltinFlags;
 import org.geysermc.mcprotocollib.network.NetworkConstants;
 import org.geysermc.mcprotocollib.network.ProxyInfo;
@@ -29,8 +31,12 @@ import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.URLDecoder;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Hashtable;
+import java.util.Map;
 
 public class NettyHelper {
     private static final Logger log = LoggerFactory.getLogger(NettyHelper.class);
@@ -90,8 +96,7 @@ public class NettyHelper {
                 String[] attributeSplit = srvAttribute.get().toString().split(" ", 4);
                 log.debug("SRV lookup resolved \"{}\" to \"{}\".", name, srvAttribute.get().toString());
 
-                return resolveByHost(
-                    ServerAddress.fromStringAndPort(attributeSplit[3], parseJavaPort(attributeSplit[2])));
+                return resolveByHost(serverAddress.withHostAndPort(attributeSplit[3], parseJavaPort(attributeSplit[2])));
             } else {
                 log.debug("SRV lookup for \"{}\" returned no records.", name);
             }
@@ -210,9 +215,44 @@ public class NettyHelper {
         }
     }
 
-    private record ServerAddress(String internalHost, int internalPort) {
+    private record ServerAddress(String internalHost, int internalPort, Map<String, String> properties) {
+        private ServerAddress(String internalHost, int internalPort, Map<String, String> properties) {
+            this.internalHost = internalHost;
+            this.internalPort = internalPort;
+            this.properties = Map.copyOf(properties);
+        }
+
         public static ServerAddress fromStringAndPort(String host, int port) {
-            return new ServerAddress(host, port);
+            Map<String, String> properties = new HashMap<>();
+            int queryStart = host.lastIndexOf('?');
+            if (queryStart >= 0) {
+                for (String property : host.substring(queryStart + 1).split("&")) {
+                    int separator = property.indexOf('=');
+                    if (separator >= 0) {
+                        properties.put(unescape(property.substring(0, separator)), unescape(property.substring(separator + 1)));
+                    } else {
+                        properties.put(unescape(property), "");
+                    }
+                }
+
+                host = host.substring(0, queryStart);
+            }
+
+            int userEnd = host.indexOf('@');
+            if (userEnd >= 0) {
+                properties.put("_id", host.substring(0, userEnd));
+                host = host.substring(userEnd + 1);
+            }
+
+            return new ServerAddress(host, port, properties);
+        }
+
+        private static String unescape(String s) {
+            return URLDecoder.decode(s, StandardCharsets.UTF_8);
+        }
+
+        public ServerAddress withHostAndPort(String host, int port) {
+            return new ServerAddress(host, port, this.properties);
         }
 
         public String host() {
@@ -225,6 +265,10 @@ public class NettyHelper {
 
         public int port() {
             return internalPort;
+        }
+
+        public Map<String, String> properties() {
+            return Map.copyOf(properties);
         }
     }
 }
