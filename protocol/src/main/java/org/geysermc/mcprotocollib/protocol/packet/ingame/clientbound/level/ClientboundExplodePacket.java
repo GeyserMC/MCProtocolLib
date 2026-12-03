@@ -22,20 +22,18 @@ public class ClientboundExplodePacket implements MinecraftPacket {
     private final float radius;
     private final int blockCount;
     private final @Nullable Vector3d playerKnockback;
-    private final Particle explosionParticle;
-    private final Sound explosionSound;
+    private final @Nullable Particle explosionParticle;
+    private final @Nullable Sound explosionSound;
     private final WeightedList<BlockParticleInfo> blockParticles;
-    private final boolean playSound;
 
     public ClientboundExplodePacket(ByteBuf in) {
         this.center = Vector3d.from(in.readDouble(), in.readDouble(), in.readDouble());
         this.radius = in.readFloat();
         this.blockCount = in.readInt();
         this.playerKnockback = MinecraftTypes.readNullable(in, (input) -> Vector3d.from(input.readDouble(), input.readDouble(), input.readDouble()));
-        this.explosionParticle = MinecraftTypes.readParticle(in);
-        this.explosionSound = MinecraftTypes.readById(in, BuiltinSound::from, MinecraftTypes::readSoundEvent);
+        this.explosionParticle = MinecraftTypes.readNullable(in, MinecraftTypes::readParticle);
+        this.explosionSound = MinecraftTypes.readNullable(in, MinecraftTypes::readSound);
         this.blockParticles = new WeightedList<>(in, BlockParticleInfo::new);
-        this.playSound = in.readBoolean();
     }
 
     @Override
@@ -50,15 +48,9 @@ public class ClientboundExplodePacket implements MinecraftPacket {
             output.writeDouble(playerKnockback.getY());
             output.writeDouble(playerKnockback.getZ());
         });
-        MinecraftTypes.writeParticle(out, this.explosionParticle);
-        if (this.explosionSound instanceof CustomSound) {
-            MinecraftTypes.writeVarInt(out, 0);
-            MinecraftTypes.writeSoundEvent(out, this.explosionSound);
-        } else {
-            MinecraftTypes.writeVarInt(out, ((BuiltinSound) this.explosionSound).ordinal() + 1);
-        }
+        MinecraftTypes.writeNullable(out, this.explosionParticle, MinecraftTypes::writeParticle);
+        MinecraftTypes.writeNullable(out, this.explosionSound, MinecraftTypes::writeSound);
         blockParticles.write(out, BlockParticleInfo::write);
-        out.writeBoolean(this.playSound);
     }
 
     @Override

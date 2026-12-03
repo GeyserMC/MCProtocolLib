@@ -9,6 +9,7 @@ public enum ContainerType {
     GENERIC_9X6,
     GENERIC_3X3,
     CRAFTER_3X3,
+    JUKEBOX,
     ANVIL,
     BEACON,
     BLAST_FURNACE,
