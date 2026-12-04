@@ -9,8 +9,6 @@ import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.WeightedList;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.Particle;
-import org.geysermc.mcprotocollib.protocol.data.game.level.sound.BuiltinSound;
-import org.geysermc.mcprotocollib.protocol.data.game.level.sound.CustomSound;
 import org.geysermc.mcprotocollib.protocol.data.game.level.sound.Sound;
 import org.jspecify.annotations.Nullable;
 
@@ -21,7 +19,6 @@ public class ClientboundExplodePacket implements MinecraftPacket {
     private final Vector3d center;
     private final float radius;
     private final int blockCount;
-    private final @Nullable Vector3d playerKnockback;
     private final @Nullable Particle explosionParticle;
     private final @Nullable Sound explosionSound;
     private final WeightedList<BlockParticleInfo> blockParticles;
@@ -30,7 +27,6 @@ public class ClientboundExplodePacket implements MinecraftPacket {
         this.center = Vector3d.from(in.readDouble(), in.readDouble(), in.readDouble());
         this.radius = in.readFloat();
         this.blockCount = in.readInt();
-        this.playerKnockback = MinecraftTypes.readNullable(in, (input) -> Vector3d.from(input.readDouble(), input.readDouble(), input.readDouble()));
         this.explosionParticle = MinecraftTypes.readNullable(in, MinecraftTypes::readParticle);
         this.explosionSound = MinecraftTypes.readNullable(in, MinecraftTypes::readSound);
         this.blockParticles = new WeightedList<>(in, BlockParticleInfo::new);
@@ -43,11 +39,6 @@ public class ClientboundExplodePacket implements MinecraftPacket {
         out.writeDouble(this.center.getZ());
         out.writeFloat(radius);
         out.writeInt(blockCount);
-        MinecraftTypes.writeNullable(out, this.playerKnockback, (output, playerKnockback) -> {
-            output.writeDouble(playerKnockback.getX());
-            output.writeDouble(playerKnockback.getY());
-            output.writeDouble(playerKnockback.getZ());
-        });
         MinecraftTypes.writeNullable(out, this.explosionParticle, MinecraftTypes::writeParticle);
         MinecraftTypes.writeNullable(out, this.explosionSound, MinecraftTypes::writeSound);
         blockParticles.write(out, BlockParticleInfo::write);

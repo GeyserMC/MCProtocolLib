@@ -23,6 +23,7 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
     private final boolean startImmediately;
     private final float yRot;
     private final float xRot;
+    private final float yHeadRot;
     private final boolean onGround;
 
     public ClientboundEntityPositionSyncPacket(ByteBuf in) {
@@ -43,6 +44,7 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
         }
         this.yRot = in.readFloat();
         this.xRot = in.readFloat();
+        this.yHeadRot = in.readFloat();
         this.onGround = in.readBoolean();
     }
 
@@ -66,6 +68,7 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
         }
         out.writeFloat(this.yRot);
         out.writeFloat(this.xRot);
+        out.writeFloat(this.yHeadRot);
         out.writeBoolean(this.onGround);
     }
 

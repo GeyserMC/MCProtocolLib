@@ -2,10 +2,10 @@ package org.geysermc.mcprotocollib.protocol.data.game.command;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.kyori.adventure.key.Key;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.CommandProperties;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 @Data
@@ -53,7 +53,11 @@ public class CommandNode {
 
     /**
      * Suggestions type, if present.
-     * See {@link SuggestionType} for vanilla defaults.
      */
-    private final @Nullable Key suggestionType;
+    private final @Nullable SuggestionType suggestionType;
+
+    /**
+     * A list of literal command suggestions, if present.
+     */
+    private final @Nullable List<String> literalSuggestions;
 }

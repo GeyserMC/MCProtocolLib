@@ -4,25 +4,31 @@ import io.netty.buffer.ByteBuf;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.With;
-import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.command.CommandNode;
 import org.geysermc.mcprotocollib.protocol.data.game.command.CommandParser;
 import org.geysermc.mcprotocollib.protocol.data.game.command.CommandType;
+import org.geysermc.mcprotocollib.protocol.data.game.command.SuggestionType;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.CommandProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.DoubleProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.EntityProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.FloatProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.IntegerProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.LongProperties;
+import org.geysermc.mcprotocollib.protocol.data.game.command.properties.PatternStringProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.ResourceProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.ScoreHolderProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.StringProperties;
-import org.geysermc.mcprotocollib.protocol.data.game.command.properties.TimeProperties;
+import org.geysermc.mcprotocollib.protocol.data.game.command.properties.ValidatableProperties;
+import org.geysermc.mcprotocollib.protocol.data.game.command.properties.VectorProperties;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 @Data
 @With
@@ -41,7 +47,7 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
     private static final int ENTITY_FLAG_PLAYERS_ONLY = 0x02;
 
     private final CommandNode[] nodes;
-    private final int firstNodeIndex;
+    private final int rootIndex;
 
     public ClientboundCommandsPacket(ByteBuf in) {
         this.nodes = new CommandNode[MinecraftTypes.readVarInt(in)];
@@ -70,10 +76,12 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
 
             CommandParser parser = null;
             CommandProperties properties = null;
-            Key suggestionType = null;
+            SuggestionType suggestionType = null;
+            List<String> literalSuggestions = null;
             if (type == CommandType.ARGUMENT) {
                 parser = CommandParser.from(MinecraftTypes.readVarInt(in));
                 switch (parser) {
+                    case CONTEXT_FLOAT_PROVIDER, CONTEXT_INT_PROVIDER, LOOT_MODIFIER, LOOT_PREDICATE, LOOT_TABLE, SLOT_SOURCE -> properties = new ValidatableProperties(MinecraftTypes.readVarInt(in));
                     case DOUBLE -> {
                         byte numberFlags = in.readByte();
                         double min = -Double.MAX_VALUE;
@@ -87,6 +95,11 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
                         }
 
                         properties = new DoubleProperties(min, max);
+                    }
+                    case ENTITY -> {
+                        byte entityFlags = in.readByte();
+                        properties = new EntityProperties((entityFlags & ENTITY_FLAG_SINGLE_TARGET) != 0,
+                            (entityFlags & ENTITY_FLAG_PLAYERS_ONLY) != 0);
                     }
                     case FLOAT -> {
                         byte numberFlags = in.readByte();
@@ -102,7 +115,7 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
 
                         properties = new FloatProperties(min, max);
                     }
-                    case INTEGER -> {
+                    case INTEGER, TIME -> {
                         byte numberFlags = in.readByte();
                         int min = Integer.MIN_VALUE;
                         int max = Integer.MAX_VALUE;
@@ -130,28 +143,40 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
 
                         properties = new LongProperties(min, max);
                     }
-                    case STRING -> properties = StringProperties.from(MinecraftTypes.readVarInt(in));
-                    case ENTITY -> {
-                        byte entityFlags = in.readByte();
-                        properties = new EntityProperties((entityFlags & ENTITY_FLAG_SINGLE_TARGET) != 0,
-                                (entityFlags & ENTITY_FLAG_PLAYERS_ONLY) != 0);
+                    case PATTERN -> {
+                        String patternString = MinecraftTypes.readString(in);
+                        Pattern pattern;
+                        try {
+                            pattern = Pattern.compile(patternString);
+                        } catch (PatternSyntaxException e) {
+                            throw new IllegalArgumentException("Invalid regex pattern '" + patternString + "': " + e.getMessage());
+                        }
+
+                        Component errorMessage = MinecraftTypes.readNullable(in, MinecraftTypes::readComponent);
+                        properties = new PatternStringProperties(pattern, errorMessage);
                     }
+
+                    case RESOURCE, RESOURCE_OR_TAG, RESOURCE_SELECTOR -> properties = new ResourceProperties(MinecraftTypes.readResourceLocation(in));
                     case SCORE_HOLDER -> properties = new ScoreHolderProperties(in.readBoolean());
-                    case TIME -> properties = new TimeProperties(in.readInt());
-                    case RESOURCE_OR_TAG, RESOURCE_OR_TAG_KEY, RESOURCE, RESOURCE_KEY, RESOURCE_SELECTOR -> properties = new ResourceProperties(MinecraftTypes.readResourceLocation(in));
+                    case STRING -> properties = StringProperties.from(MinecraftTypes.readVarInt(in));
+                    case VEC2, VEC3 -> properties = new VectorProperties(in.readBoolean());
                     default -> {
                     }
                 }
 
                 if ((flags & FLAG_SUGGESTION_TYPE) != 0) {
-                    suggestionType = MinecraftTypes.readResourceLocation(in);
+                    suggestionType = SuggestionType.from(MinecraftTypes.readVarInt(in));
+
+                    if (suggestionType == SuggestionType.LITERAL) {
+                        literalSuggestions = MinecraftTypes.readList(in, MinecraftTypes::readString);
+                    }
                 }
             }
 
-            this.nodes[i] = new CommandNode(type, executable, restricted, children, redirectIndex, name, parser, properties, suggestionType);
+            this.nodes[i] = new CommandNode(type, executable, restricted, children, redirectIndex, name, parser, properties, suggestionType, literalSuggestions);
         }
 
-        this.firstNodeIndex = MinecraftTypes.readVarInt(in);
+        this.rootIndex = MinecraftTypes.readVarInt(in);
     }
 
     @Override
@@ -194,6 +219,7 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
                 MinecraftTypes.writeVarInt(out, Objects.requireNonNull(node.getParser(), "node must have a parser if ARGUMENT").ordinal());
                 CommandProperties nodeProperties = Objects.requireNonNull(node.getProperties(), "node must have properties if ARGUMENT");
                 switch (node.getParser()) {
+                    case CONTEXT_FLOAT_PROVIDER, CONTEXT_INT_PROVIDER, LOOT_MODIFIER, LOOT_PREDICATE, LOOT_TABLE, SLOT_SOURCE -> MinecraftTypes.writeVarInt(out, ((ValidatableProperties) nodeProperties).getLootContextParamId());
                     case DOUBLE -> {
                         DoubleProperties properties = (DoubleProperties) nodeProperties;
 
@@ -214,6 +240,19 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
                         if ((numberFlags & NUMBER_FLAG_MAX_DEFINED) != 0) {
                             out.writeDouble(properties.getMax());
                         }
+                    }
+                    case ENTITY -> {
+                        EntityProperties properties = (EntityProperties) nodeProperties;
+                        int entityFlags = 0;
+                        if (properties.isSingleTarget()) {
+                            entityFlags |= ENTITY_FLAG_SINGLE_TARGET;
+                        }
+
+                        if (properties.isPlayersOnly()) {
+                            entityFlags |= ENTITY_FLAG_PLAYERS_ONLY;
+                        }
+
+                        out.writeByte(entityFlags);
                     }
                     case FLOAT -> {
                         FloatProperties properties = (FloatProperties) nodeProperties;
@@ -236,7 +275,7 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
                             out.writeFloat(properties.getMax());
                         }
                     }
-                    case INTEGER -> {
+                    case INTEGER, TIME -> {
                         IntegerProperties properties = (IntegerProperties) nodeProperties;
 
                         int numberFlags = 0;
@@ -278,34 +317,31 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
                             out.writeLong(properties.getMax());
                         }
                     }
-                    case STRING -> MinecraftTypes.writeVarInt(out, ((StringProperties) nodeProperties).ordinal());
-                    case ENTITY -> {
-                        EntityProperties properties = (EntityProperties) nodeProperties;
-                        int entityFlags = 0;
-                        if (properties.isSingleTarget()) {
-                            entityFlags |= ENTITY_FLAG_SINGLE_TARGET;
-                        }
+                    case PATTERN -> {
+                        PatternStringProperties properties = (PatternStringProperties) nodeProperties;
 
-                        if (properties.isPlayersOnly()) {
-                            entityFlags |= ENTITY_FLAG_PLAYERS_ONLY;
-                        }
-
-                        out.writeByte(entityFlags);
+                        MinecraftTypes.writeString(out, properties.getPattern().pattern());
+                        MinecraftTypes.writeNullable(out, properties.getErrorMessage(), MinecraftTypes::writeComponent);
                     }
+                    case RESOURCE, RESOURCE_OR_TAG, RESOURCE_SELECTOR -> MinecraftTypes.writeResourceLocation(out, ((ResourceProperties) nodeProperties).getRegistryKey());
                     case SCORE_HOLDER -> out.writeBoolean(((ScoreHolderProperties) nodeProperties).isAllowMultiple());
-                    case TIME -> out.writeInt(((TimeProperties) nodeProperties).getMin());
-                    case RESOURCE_OR_TAG, RESOURCE_OR_TAG_KEY, RESOURCE, RESOURCE_KEY, RESOURCE_SELECTOR -> MinecraftTypes.writeResourceLocation(out, ((ResourceProperties) nodeProperties).getRegistryKey());
+                    case STRING -> MinecraftTypes.writeVarInt(out, ((StringProperties) nodeProperties).ordinal());
+                    case VEC2, VEC3 -> out.writeBoolean(((VectorProperties) nodeProperties).isCenterCorrect());
                     default -> {
                     }
                 }
 
                 if (node.getSuggestionType() != null) {
-                    MinecraftTypes.writeResourceLocation(out, node.getSuggestionType());
+                    MinecraftTypes.writeVarInt(out, node.getSuggestionType().ordinal());
+
+                    if (node.getSuggestionType() == SuggestionType.LITERAL) {
+                        MinecraftTypes.writeList(out, node.getLiteralSuggestions(), MinecraftTypes::writeString);
+                    }
                 }
             }
         }
 
-        MinecraftTypes.writeVarInt(out, this.firstNodeIndex);
+        MinecraftTypes.writeVarInt(out, this.rootIndex);
     }
 
     @Override

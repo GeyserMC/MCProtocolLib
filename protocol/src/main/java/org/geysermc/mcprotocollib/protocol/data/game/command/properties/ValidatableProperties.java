@@ -5,6 +5,6 @@ import lombok.Data;
 
 @Data
 @AllArgsConstructor
-public class TimeProperties implements CommandProperties {
-    private final int min;
+public class ValidatableProperties implements CommandProperties {
+    private final int lootContextParamId;
 }

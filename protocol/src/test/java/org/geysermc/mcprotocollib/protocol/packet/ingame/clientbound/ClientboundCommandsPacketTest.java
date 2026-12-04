@@ -9,6 +9,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.command.properties.StringPr
 import org.geysermc.mcprotocollib.protocol.packet.PacketTest;
 import org.junit.jupiter.api.BeforeEach;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 public class ClientboundCommandsPacketTest extends PacketTest {
@@ -25,6 +26,7 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 null,
                                 null,
                                 null,
+                                null,
                                 null
                         ),
                         new CommandNode(
@@ -34,6 +36,7 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 new int[]{3, 4},
                                 OptionalInt.empty(),
                                 "Literal",
+                                null,
                                 null,
                                 null,
                                 null
@@ -47,6 +50,7 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 "Argument1",
                                 CommandParser.DOUBLE,
                                 new DoubleProperties(),
+                                null,
                                 null
                         ),
                         new CommandNode(
@@ -58,6 +62,7 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 "Argument2",
                                 CommandParser.DOUBLE,
                                 new DoubleProperties(0, 100),
+                                null,
                                 null
                         ),
                         new CommandNode(
@@ -68,7 +73,8 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 OptionalInt.empty(),
                                 "Argument3",
                                 CommandParser.STRING,
-                                StringProperties.SINGLE_WORD,
+                                StringProperties.SINGLE,
+                                null,
                                 null
                         ),
                         new CommandNode(
@@ -79,8 +85,21 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 OptionalInt.empty(),
                                 "Argument4",
                                 CommandParser.STRING,
-                                StringProperties.SINGLE_WORD,
-                                SuggestionType.AVAILABLE_SOUNDS.getResourceLocation()
+                                StringProperties.SINGLE,
+                                SuggestionType.AVAILABLE_SOUNDS,
+                                null
+                        ),
+                        new CommandNode(
+                            CommandType.ARGUMENT,
+                            false,
+                            false,
+                            new int[0],
+                            OptionalInt.empty(),
+                            "Argument4",
+                            CommandParser.STRING,
+                            StringProperties.SINGLE,
+                            SuggestionType.LITERAL,
+                            List.of("test1", "test2", "test3")
                         )
                 },
                 0

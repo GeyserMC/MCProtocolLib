@@ -1,9 +1,9 @@
 package org.geysermc.mcprotocollib.protocol.data.game.command.properties;
 
 public enum StringProperties implements CommandProperties {
-    SINGLE_WORD,
-    QUOTABLE_PHRASE,
-    GREEDY_PHRASE;
+    SINGLE,
+    QUOTED,
+    GREEDY;
 
     public static final StringProperties[] VALUES = values();
 
