@@ -97,7 +97,6 @@ public class MinecraftProtocolTest {
                                     GameMode.SURVIVAL,
                                     GameMode.SURVIVAL,
                                     false,
-                                    false,
                                     null,
                                     100,
                                     5

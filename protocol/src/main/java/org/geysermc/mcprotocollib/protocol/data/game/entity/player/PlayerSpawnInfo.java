@@ -13,7 +13,6 @@ public class PlayerSpawnInfo {
     private final Key worldName;
     private final GameMode gameMode;
     private final @Nullable GameMode previousGamemode;
-    private final boolean debug;
     private final boolean flat;
     private final @Nullable GlobalPos lastDeathPos;
     private final int portalCooldown;

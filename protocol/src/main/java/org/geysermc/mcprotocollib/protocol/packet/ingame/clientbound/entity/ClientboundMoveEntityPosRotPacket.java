@@ -19,6 +19,7 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
     private final int entityId;
     private final boolean onGround;
     private final int stepCount;
+    private final boolean startImmediately;
     private final @Nullable List<DeltaStep> steps;
     private final double moveX;
     private final double moveY;
@@ -32,6 +33,7 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
         this.onGround = (properties & 1) != 0;
         this.stepCount = properties >>> 1;
         if (this.stepCount <= 0) {
+            this.startImmediately = false;
             this.steps = null;
             this.moveX = in.readShort() / 4096D;
             this.moveY = in.readShort() / 4096D;
@@ -45,6 +47,7 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             this.moveZ = 0;
         }
 
+        this.startImmediately = in.readBoolean();
         int maxSteps = in.readableBytes() / 7;
         if (this.stepCount > maxSteps) {
             throw new IllegalArgumentException("Number of steps " + this.stepCount + " is larger than allowed " + maxSteps);
@@ -73,6 +76,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             out.writeShort((int) (this.moveY * 4096));
             out.writeShort((int) (this.moveZ * 4096));
         } else {
+            out.writeBoolean(this.startImmediately);
+
             for (DeltaStep step : Objects.requireNonNull(this.steps, "steps must not be null if stepCount is above 0")) {
                 MinecraftTypes.writeVarInt(out, step.ticks());
                 out.writeShort((int) (step.moveX() * 4096));
