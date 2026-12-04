@@ -7,7 +7,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.sound.Sound;
 import org.jspecify.annotations.Nullable;
 
 @Builder(toBuilder = true)
-public record Equippable(EquipmentSlot slot, Sound equipSound, @Nullable Key model, @Nullable Key cameraOverlay,
+public record Equippable(EquipmentSlot slot, @Nullable Sound equipSound, @Nullable Key model, @Nullable Key cameraOverlay,
                          @Nullable HolderSet allowedEntities, boolean dispensable, boolean swappable, boolean damageOnHurt,
-                         boolean equipOnInteract, boolean canBeSheared, Sound shearingSound) {
+                         boolean equipOnInteract, boolean canBeSheared, @Nullable Sound shearingSound) {
 }
