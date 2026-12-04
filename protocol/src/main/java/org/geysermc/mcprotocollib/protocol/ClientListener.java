@@ -31,17 +31,21 @@ import org.geysermc.mcprotocollib.protocol.packet.configuration.serverbound.Serv
 import org.geysermc.mcprotocollib.protocol.packet.handshake.serverbound.ClientIntentionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundStartConfigurationPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundConfigurationAcknowledgedPacket;
-import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundHelloPacket;
-import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginCompressionPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.ConnectionOptionsPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundApplyOptionsPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundKeyPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundSetupCompressionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginDisconnectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundHelloPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundKeyPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundLoginAcknowledgedPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundOptionsAppliedPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ping.clientbound.ClientboundPongResponsePacket;
 import org.geysermc.mcprotocollib.protocol.packet.ping.serverbound.ServerboundPingRequestPacket;
 import org.geysermc.mcprotocollib.protocol.packet.status.clientbound.ClientboundStatusResponsePacket;
 import org.geysermc.mcprotocollib.protocol.packet.status.serverbound.ServerboundStatusRequestPacket;
+import org.jspecify.annotations.Nullable;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -59,6 +63,9 @@ public class ClientListener extends SessionAdapter {
     private final HandshakeIntent handshakeIntent;
     private final boolean shouldValidateDecompression;
 
+    private @Nullable SecretKey pendingEncryption;
+    private @Nullable CompressionConfig pendingCompression;
+
     public ClientListener(HandshakeIntent handshakeIntent) {
         this.handshakeIntent = handshakeIntent;
         this.shouldValidateDecompression = false;
@@ -69,29 +76,28 @@ public class ClientListener extends SessionAdapter {
     public void packetReceived(Session session, Packet packet) {
         MinecraftProtocol protocol = session.getPacketProtocol();
         if (protocol.getInboundState() == ProtocolState.LOGIN) {
-            if (packet instanceof ClientboundHelloPacket helloPacket) {
+            if (packet instanceof ClientboundKeyPacket keyPacket) {
                 GameProfile profile = session.getFlag(MinecraftConstants.PROFILE_KEY);
                 String accessToken = session.getFlag(MinecraftConstants.ACCESS_TOKEN_KEY);
 
-                if ((profile == null || accessToken == null) && helloPacket.isShouldAuthenticate()) {
+                if ((profile == null || accessToken == null) && keyPacket.isShouldAuthenticate()) {
                     throw new UnexpectedEncryptionException();
                 }
 
-                SecretKey key;
                 try {
                     KeyGenerator gen = KeyGenerator.getInstance("AES");
                     gen.init(128);
-                    key = gen.generateKey();
+                    pendingEncryption = gen.generateKey();
                 } catch (NoSuchAlgorithmException e) {
                     throw new IllegalStateException("Failed to generate shared key.", e);
                 }
 
                 SessionService sessionService = session.getFlag(MinecraftConstants.SESSION_SERVICE_KEY, new SessionService());
-                String serverId = SessionService.getServerId(helloPacket.getServerId(), helloPacket.getPublicKey(), key);
+                String serverId = SessionService.getServerId(keyPacket.getServerId(), keyPacket.getPublicKey(), pendingEncryption);
 
                 // TODO: Add generic error, disabled multiplayer and banned from playing online errors
                 try {
-                    if (helloPacket.isShouldAuthenticate()) {
+                    if (keyPacket.isShouldAuthenticate()) {
                         sessionService.joinServer(Objects.requireNonNull(profile, "final shouldAuthenticate changed value?"), Objects.requireNonNull(accessToken, "accessToken is required to join server"), serverId);
                     }
                 } catch (IOException e) {
@@ -99,19 +105,23 @@ public class ClientListener extends SessionAdapter {
                     return;
                 }
 
-                session.send(new ServerboundKeyPacket(helloPacket.getPublicKey(), key, helloPacket.getChallenge()),
-                    () -> session.setEncryption(protocol.createEncryption(key)));
-            } else if (packet instanceof ClientboundLoginFinishedPacket) {
-                session.switchInboundState(() -> protocol.setInboundState(ProtocolState.CONFIGURATION));
-                session.send(new ServerboundLoginAcknowledgedPacket());
-                session.switchOutboundState(() -> protocol.setOutboundState(ProtocolState.CONFIGURATION));
+                session.send(new ServerboundKeyPacket(keyPacket.getPublicKey(), pendingEncryption, keyPacket.getChallenge()));
+            } else if (packet instanceof ClientboundLoginFinishedPacket loginFinishedPacket) {
+                session.send(new ServerboundLoginAcknowledgedPacket(), () -> {
+                    session.switchInboundState(() -> protocol.setInboundState(ProtocolState.CONFIGURATION));
+                    applyPendingSettings(session, loginFinishedPacket);
+                    session.switchOutboundState(() -> protocol.setOutboundState(ProtocolState.CONFIGURATION));
+                });
             } else if (packet instanceof ClientboundLoginDisconnectPacket loginDisconnectPacket) {
                 session.disconnect(loginDisconnectPacket.getReason());
-            } else if (packet instanceof ClientboundLoginCompressionPacket loginCompressionPacket) {
-                int threshold = loginCompressionPacket.getThreshold();
+            } else if (packet instanceof ClientboundSetupCompressionPacket setupCompressionPacket) {
+                int threshold = setupCompressionPacket.getThreshold();
                 if (threshold >= 0) {
-                    session.setCompression(new CompressionConfig(threshold, new ZlibCompression(), shouldValidateDecompression));
+                    pendingCompression = new CompressionConfig(threshold, new ZlibCompression(), shouldValidateDecompression);
                 }
+            } else if (packet instanceof ClientboundApplyOptionsPacket applyOptionsPacket) {
+                checkPendingSettings(applyOptionsPacket);
+                session.send(ServerboundOptionsAppliedPacket.INSTANCE, () -> applyPendingSettings(session, applyOptionsPacket));
             }
         } else if (protocol.getInboundState() == ProtocolState.STATUS) {
             if (packet instanceof ClientboundStatusResponsePacket statusResponsePacket) {
@@ -212,6 +222,27 @@ public class ClientListener extends SessionAdapter {
             }
             case STATUS -> session.send(new ServerboundStatusRequestPacket());
             default -> throw new IllegalStateException("Unexpected value: " + targetState);
+        }
+    }
+
+    private void checkPendingSettings(ConnectionOptionsPacket packet) {
+        if (packet.isEncryption() && pendingEncryption == null) {
+            throw new IllegalStateException("Encryption was requested but no key was received");
+        } else if (packet.isCompression() && pendingCompression == null) {
+            throw new IllegalStateException("Compression was requested but no threshold was received");
+        }
+    }
+
+    private void applyPendingSettings(Session session, ConnectionOptionsPacket packet) {
+        if (packet.isEncryption()) {
+            assert pendingEncryption != null : "call checkPendingSettings first!";
+            session.setEncryption(session.getPacketProtocol().createEncryption(pendingEncryption));
+            pendingEncryption = null;
+        }
+        if (packet.isCompression()) {
+            assert pendingCompression != null : "call checkPendingSettings first!";
+            session.setCompression(pendingCompression);
+            pendingCompression = null;
         }
     }
 }

@@ -8,7 +8,7 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.util.Random;
 
-public class ClientboundHelloPacketTest extends PacketTest {
+public class ClientboundKeyPacketTest extends PacketTest {
     @BeforeEach
     public void setup() {
         KeyPair keyPair;
@@ -23,6 +23,6 @@ public class ClientboundHelloPacketTest extends PacketTest {
         byte[] verifyToken = new byte[4];
         new Random().nextBytes(verifyToken);
 
-        this.setPackets(new ClientboundHelloPacket("ServerID", keyPair.getPublic(), verifyToken, true));
+        this.setPackets(new ClientboundKeyPacket("ServerID", keyPair.getPublic(), verifyToken, true));
     }
 }

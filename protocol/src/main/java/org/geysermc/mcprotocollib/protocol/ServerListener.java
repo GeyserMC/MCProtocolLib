@@ -29,13 +29,15 @@ import org.geysermc.mcprotocollib.protocol.packet.configuration.clientbound.Clie
 import org.geysermc.mcprotocollib.protocol.packet.configuration.serverbound.ServerboundFinishConfigurationPacket;
 import org.geysermc.mcprotocollib.protocol.packet.handshake.serverbound.ClientIntentionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundConfigurationAcknowledgedPacket;
-import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundHelloPacket;
-import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginCompressionPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.ConnectionOptionsPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundKeyPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginDisconnectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundSetupCompressionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundHelloPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundKeyPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundLoginAcknowledgedPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundOptionsAppliedPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ping.clientbound.ClientboundPongResponsePacket;
 import org.geysermc.mcprotocollib.protocol.packet.ping.serverbound.ServerboundPingRequestPacket;
 import org.geysermc.mcprotocollib.protocol.packet.status.clientbound.ClientboundStatusResponsePacket;
@@ -88,6 +90,9 @@ public class ServerListener extends SessionAdapter {
     @Getter
     private boolean isTransfer = false;
 
+    private @Nullable SecretKey pendingEncryption;
+    private @Nullable CompressionConfig pendingCompression;
+
     public ServerListener(NbtMap networkCodec, NbtMap networkTags) {
         this.networkCodec = networkCodec;
         this.networkTags = networkTags;
@@ -132,7 +137,7 @@ public class ServerListener extends SessionAdapter {
             this.username = helloPacket.getUsername();
 
             if (session.getFlag(MinecraftConstants.ENCRYPT_CONNECTION, true)) {
-                session.send(new ClientboundHelloPacket(SERVER_ID, KEY_PAIR.getPublic(), this.challenge, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true)));
+                session.send(new ClientboundKeyPacket(SERVER_ID, KEY_PAIR.getPublic(), this.challenge, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true)));
             } else {
                 new Thread(() -> authenticate(session, false, null)).start();
             }
@@ -143,10 +148,18 @@ public class ServerListener extends SessionAdapter {
                 throw new IllegalStateException("Protocol error");
             }
 
-            SecretKey key = keyPacket.getSecretKey(privateKey);
-            session.setEncryption(protocol.createEncryption(key));
-            new Thread(() -> authenticate(session, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true), key)).start();
+            pendingEncryption = keyPacket.getSecretKey(privateKey);
+            new Thread(() -> authenticate(session, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true), pendingEncryption)).start();
         } else if (packet instanceof ServerboundLoginAcknowledgedPacket) {
+            if (pendingEncryption != null) {
+                session.setEncryption(protocol.createEncryption(pendingEncryption));
+                pendingEncryption = null;
+            }
+            if (pendingCompression != null) {
+                session.setCompression(pendingCompression);
+                pendingCompression = null;
+            }
+
             protocol.setOutboundState(ProtocolState.CONFIGURATION);
             session.switchInboundState(() -> protocol.setInboundState(ProtocolState.CONFIGURATION));
             keepAliveState = new KeepAliveState();
@@ -193,6 +206,8 @@ public class ServerListener extends SessionAdapter {
             session.send(new ClientboundUpdateTagsPacket(tags));
 
             session.send(new ClientboundFinishConfigurationPacket());
+        } else if (packet instanceof ServerboundOptionsAppliedPacket) {
+            throw new IllegalStateException("Received unrequested ServerboundOptionsAppliedPacket from client");
         }
     }
 
@@ -307,11 +322,12 @@ public class ServerListener extends SessionAdapter {
 
         int threshold = session.getFlag(MinecraftConstants.SERVER_COMPRESSION_THRESHOLD, DEFAULT_COMPRESSION_THRESHOLD);
         if (threshold >= 0) {
-            session.send(new ClientboundLoginCompressionPacket(threshold), () ->
-                    session.setCompression(new CompressionConfig(threshold, new ZlibCompression(), true)));
+            session.send(new ClientboundSetupCompressionPacket(threshold));
+            pendingCompression = new CompressionConfig(threshold, new ZlibCompression(), true);
         }
 
-        session.send(new ClientboundLoginFinishedPacket(profile, UUID.randomUUID()));
+        session.send(new ClientboundLoginFinishedPacket(profile, UUID.randomUUID(),
+            ConnectionOptionsPacket.create(key != null, threshold >= 0)));
     }
 
     private void keepAlive(Session session) {

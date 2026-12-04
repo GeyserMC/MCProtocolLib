@@ -15,13 +15,13 @@ import java.security.spec.X509EncodedKeySpec;
 @Data
 @With
 @AllArgsConstructor
-public class ClientboundHelloPacket implements MinecraftPacket {
+public class ClientboundKeyPacket implements MinecraftPacket {
     private final String serverId;
     private final PublicKey publicKey;
     private final byte [] challenge;
     private final boolean shouldAuthenticate;
 
-    public ClientboundHelloPacket(ByteBuf in) {
+    public ClientboundKeyPacket(ByteBuf in) {
         this.serverId = MinecraftTypes.readString(in);
         byte[] publicKey = MinecraftTypes.readByteArray(in);
         this.challenge = MinecraftTypes.readByteArray(in);

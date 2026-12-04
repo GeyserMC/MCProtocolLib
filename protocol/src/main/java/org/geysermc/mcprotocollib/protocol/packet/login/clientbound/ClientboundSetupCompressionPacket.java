@@ -10,10 +10,10 @@ import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 @Data
 @With
 @AllArgsConstructor
-public class ClientboundLoginCompressionPacket implements MinecraftPacket {
+public class ClientboundSetupCompressionPacket implements MinecraftPacket {
     private final int threshold;
 
-    public ClientboundLoginCompressionPacket(ByteBuf in) {
+    public ClientboundSetupCompressionPacket(ByteBuf in) {
         this.threshold = MinecraftTypes.readVarInt(in);
     }
 
