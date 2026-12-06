@@ -84,6 +84,11 @@ public final class MinecraftConstants {
     public static final Flag<Boolean> SHOULD_AUTHENTICATE = new Flag<>("should-authenticate", Boolean.class);
 
     /**
+     * Session flag for providing a custom key rotation period in seconds. Server only.
+     */
+    public static final Flag<Integer> KEY_ROTATION_PERIOD = new Flag<>("key-rotation-period", Integer.class);
+
+    /**
      * Session flag for determining whether to accept transferred connections. Server only.
      */
     public static final Flag<Boolean> ACCEPT_TRANSFERS_KEY = new Flag<>("accept-transfers", Boolean.class);

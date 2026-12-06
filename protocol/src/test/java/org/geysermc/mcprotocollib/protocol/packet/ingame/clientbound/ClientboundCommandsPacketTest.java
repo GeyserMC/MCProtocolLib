@@ -5,7 +5,6 @@ import org.geysermc.mcprotocollib.protocol.data.game.command.CommandParser;
 import org.geysermc.mcprotocollib.protocol.data.game.command.CommandType;
 import org.geysermc.mcprotocollib.protocol.data.game.command.SuggestionType;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.DoubleProperties;
-import org.geysermc.mcprotocollib.protocol.data.game.command.properties.StringProperties;
 import org.geysermc.mcprotocollib.protocol.packet.PacketTest;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -72,8 +71,8 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 new int[0],
                                 OptionalInt.empty(),
                                 "Argument3",
-                                CommandParser.STRING,
-                                StringProperties.SINGLE,
+                                CommandParser.WORD,
+                                null,
                                 null,
                                 null
                         ),
@@ -84,8 +83,8 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                                 new int[0],
                                 OptionalInt.empty(),
                                 "Argument4",
-                                CommandParser.STRING,
-                                StringProperties.SINGLE,
+                                CommandParser.WORD,
+                                null,
                                 SuggestionType.AVAILABLE_SOUNDS,
                                 null
                         ),
@@ -96,8 +95,8 @@ public class ClientboundCommandsPacketTest extends PacketTest {
                             new int[0],
                             OptionalInt.empty(),
                             "Argument4",
-                            CommandParser.STRING,
-                            StringProperties.SINGLE,
+                            CommandParser.WORD,
+                            null,
                             SuggestionType.LITERAL,
                             List.of("test1", "test2", "test3")
                         )

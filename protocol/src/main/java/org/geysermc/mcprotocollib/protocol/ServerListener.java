@@ -10,6 +10,11 @@ import org.geysermc.mcprotocollib.auth.SessionService;
 import org.geysermc.mcprotocollib.network.Session;
 import org.geysermc.mcprotocollib.network.compression.CompressionConfig;
 import org.geysermc.mcprotocollib.network.compression.ZlibCompression;
+import org.geysermc.mcprotocollib.network.crypt.IVPair;
+import org.geysermc.mcprotocollib.network.crypt.PublicPeerInfo;
+import org.geysermc.mcprotocollib.network.crypt.SessionCommonInfo;
+import org.geysermc.mcprotocollib.network.crypt.SessionKeyExchange;
+import org.geysermc.mcprotocollib.network.crypt.SessionKeys;
 import org.geysermc.mcprotocollib.network.event.session.ConnectedEvent;
 import org.geysermc.mcprotocollib.network.event.session.DisconnectingEvent;
 import org.geysermc.mcprotocollib.network.event.session.SessionAdapter;
@@ -43,60 +48,49 @@ import org.geysermc.mcprotocollib.protocol.packet.ping.serverbound.ServerboundPi
 import org.geysermc.mcprotocollib.protocol.packet.status.clientbound.ClientboundStatusResponsePacket;
 import org.geysermc.mcprotocollib.protocol.packet.status.serverbound.ServerboundStatusRequestPacket;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.crypto.SecretKey;
 import java.io.IOException;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.NoSuchAlgorithmException;
-import java.security.PrivateKey;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Handles initial login and status requests for servers.
  */
 public class ServerListener extends SessionAdapter {
+    private static final Logger log = LoggerFactory.getLogger(ServerListener.class);
     private static final int DEFAULT_COMPRESSION_THRESHOLD = 256;
     private static final long KEEPALIVE_TIMEOUT_MS = 15000L;
     private static final long KEEPALIVE_TICK_INTERVAL_MS = 50;
 
-    // Always empty post-1.7
-    private static final String SERVER_ID = "";
-    private static final KeyPair KEY_PAIR;
-
-    static {
-        try {
-            KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
-            gen.initialize(1024);
-            KEY_PAIR = gen.generateKeyPair();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Failed to generate server key pair.", e);
-        }
-    }
+    // Seems to only ever be set to "server"
+    private static final String SERVER_NAME = "server";
 
     private final NbtMap networkCodec;
     private final NbtMap networkTags;
 
-    private final byte[] challenge = new byte[4];
     private String username = "";
     private @Nullable KeepAliveState keepAliveState;
 
     @Getter
     private boolean isTransfer = false;
 
-    private @Nullable SecretKey pendingEncryption;
+    private @Nullable SessionKeyExchange sessionKeyExchange;
+    private @Nullable SessionKeys pendingSessionKeys;
+    private @Nullable IVPair pendingIvSeeds;
     private @Nullable CompressionConfig pendingCompression;
 
     public ServerListener(NbtMap networkCodec, NbtMap networkTags) {
         this.networkCodec = networkCodec;
         this.networkTags = networkTags;
-        new Random().nextBytes(this.challenge);
     }
 
     @Override
@@ -137,23 +131,42 @@ public class ServerListener extends SessionAdapter {
             this.username = helloPacket.getUsername();
 
             if (session.getFlag(MinecraftConstants.ENCRYPT_CONNECTION, true)) {
-                session.send(new ClientboundKeyPacket(SERVER_ID, KEY_PAIR.getPublic(), this.challenge, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true)));
+                int protocolVersion = session.getPacketProtocol().getCodec().getProtocolVersion();
+                SessionKeyExchange.ServerSideFactory infoFactory = new SessionKeyExchange.ServerSideFactory(new SecureRandom(), session.getFlag(MinecraftConstants.KEY_ROTATION_PERIOD, 60) * 1000L);
+                this.sessionKeyExchange = infoFactory.createServerSide(session.getChannel().id(), SERVER_NAME, protocolVersion, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true));
+                SessionCommonInfo commonInfo = this.sessionKeyExchange.commonInfo();
+                session.send(new ClientboundKeyPacket(commonInfo.salt(), SERVER_NAME, this.sessionKeyExchange.publicKey(), commonInfo.authenticationRequested()));
             } else {
                 new Thread(() -> authenticate(session, false, null)).start();
             }
         } else if (packet instanceof ServerboundKeyPacket keyPacket) {
-            PrivateKey privateKey = KEY_PAIR.getPrivate();
+            String clientName = Objects.requireNonNull(this.username, "Player name not initialised.");
 
-            if (!Arrays.equals(this.challenge, keyPacket.getEncryptedChallenge(privateKey))) {
-                throw new IllegalStateException("Protocol error");
+            SessionKeys sessionKeys;
+            try {
+                PublicPeerInfo clientInfo = new PublicPeerInfo(keyPacket.getClientKey(), clientName);
+                sessionKeys = Objects.requireNonNull(this.sessionKeyExchange, "Not in key negotiation").createSessionKeys(clientInfo);
+                byte[] computedSignature = sessionKeys.computeIntegrityDigest();
+                if (!MessageDigest.isEqual(computedSignature, keyPacket.getSignature())) {
+                    log.warn("Signature mismatch, potential tampering detected!");
+                    throw new IllegalStateException();
+                }
+
+                this.pendingIvSeeds = new IVPair(computedSignature);
+            } catch (Exception e) {
+                throw new IllegalStateException("Protocol error", e);
+            } finally {
+                this.sessionKeyExchange = null;
             }
 
-            pendingEncryption = keyPacket.getSecretKey(privateKey);
-            new Thread(() -> authenticate(session, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true), pendingEncryption)).start();
+            new Thread(() -> authenticate(session, session.getFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true), sessionKeys)).start();
         } else if (packet instanceof ServerboundLoginAcknowledgedPacket) {
-            if (pendingEncryption != null) {
-                session.setEncryption(protocol.createEncryption(pendingEncryption));
-                pendingEncryption = null;
+            if (pendingSessionKeys != null) {
+                assert pendingIvSeeds != null;
+                SecretKey inboundKey = pendingSessionKeys.streamBToA();
+                SecretKey outboundKey = pendingSessionKeys.streamAToB();
+                session.setEncryption(protocol.createEncryption(inboundKey, outboundKey, pendingIvSeeds.clientToServer(), pendingIvSeeds.serverToClient()));
+                pendingSessionKeys = null;
             }
             if (pendingCompression != null) {
                 session.setCompression(pendingCompression);
@@ -299,12 +312,12 @@ public class ServerListener extends SessionAdapter {
         }
     }
 
-    private void authenticate(Session session, boolean shouldAuthenticate, @Nullable SecretKey key) {
+    private void authenticate(Session session, boolean shouldAuthenticate, @Nullable SessionKeys sessionKeys) {
         GameProfile profile;
-        if (shouldAuthenticate && key != null) {
+        if (shouldAuthenticate && sessionKeys != null) {
             SessionService sessionService = session.getFlag(MinecraftConstants.SESSION_SERVICE_KEY, new SessionService());
             try {
-                profile = sessionService.getProfileByServer(username, SessionService.getServerId(SERVER_ID, KEY_PAIR.getPublic(), key));
+                profile = sessionService.getProfileByServer(username, sessionKeys.computeKeysAuthenticationDigest());
             } catch (IOException e) {
                 session.disconnect(Component.translatable("multiplayer.disconnect.authservers_down"), e);
                 return;
@@ -320,6 +333,8 @@ public class ServerListener extends SessionAdapter {
 
         session.setFlag(MinecraftConstants.PROFILE_KEY, profile);
 
+        this.pendingSessionKeys = sessionKeys;
+
         int threshold = session.getFlag(MinecraftConstants.SERVER_COMPRESSION_THRESHOLD, DEFAULT_COMPRESSION_THRESHOLD);
         if (threshold >= 0) {
             session.send(new ClientboundSetupCompressionPacket(threshold));
@@ -327,7 +342,7 @@ public class ServerListener extends SessionAdapter {
         }
 
         session.send(new ClientboundLoginFinishedPacket(profile, UUID.randomUUID(),
-            ConnectionOptionsPacket.create(key != null, threshold >= 0)));
+            ConnectionOptionsPacket.create(sessionKeys != null, threshold >= 0)));
     }
 
     private void keepAlive(Session session) {

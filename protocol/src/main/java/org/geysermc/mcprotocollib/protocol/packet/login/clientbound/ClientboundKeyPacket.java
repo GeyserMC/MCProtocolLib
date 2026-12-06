@@ -7,39 +7,29 @@ import lombok.With;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 
-import java.security.GeneralSecurityException;
-import java.security.KeyFactory;
 import java.security.PublicKey;
-import java.security.spec.X509EncodedKeySpec;
 
 @Data
 @With
 @AllArgsConstructor
 public class ClientboundKeyPacket implements MinecraftPacket {
+    private final long salt;
     private final String serverId;
-    private final PublicKey publicKey;
-    private final byte [] challenge;
+    private final PublicKey serverKey;
     private final boolean shouldAuthenticate;
 
     public ClientboundKeyPacket(ByteBuf in) {
-        this.serverId = MinecraftTypes.readString(in);
-        byte[] publicKey = MinecraftTypes.readByteArray(in);
-        this.challenge = MinecraftTypes.readByteArray(in);
+        this.salt = in.readLong();
+        this.serverId = MinecraftTypes.readString(in, 20);
+        this.serverKey = MinecraftTypes.readX509XDHPublicKey(in);
         this.shouldAuthenticate = in.readBoolean();
-
-        try {
-            this.publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(publicKey));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Could not decode public key.", e);
-        }
     }
 
     @Override
     public void serialize(ByteBuf out) {
+        out.writeLong(this.salt);
         MinecraftTypes.writeString(out, this.serverId);
-        byte[] encoded = this.publicKey.getEncoded();
-        MinecraftTypes.writeByteArray(out, encoded);
-        MinecraftTypes.writeByteArray(out, this.challenge);
+        MinecraftTypes.writeX509XDHPublicKey(out, this.serverKey);
         out.writeBoolean(this.shouldAuthenticate);
     }
 }

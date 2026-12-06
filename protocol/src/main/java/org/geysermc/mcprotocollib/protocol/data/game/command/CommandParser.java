@@ -21,6 +21,7 @@ public enum CommandParser {
     FUNCTION,
     GAME_PROFILE,
     GAMEMODE,
+    GREEDY_STRING,
     HEIGHTMAP,
     HEX_COLOR,
     INT_RANGE,
@@ -42,6 +43,7 @@ public enum CommandParser {
     OPERATION,
     PARTICLE,
     PATTERN,
+    QUOTED_STRING,
     RESOURCE,
     RESOURCE_LOCATION,
     RESOURCE_OR_TAG,
@@ -50,7 +52,6 @@ public enum CommandParser {
     SCORE_HOLDER,
     SCOREBOARD_SLOT,
     SLOT_SOURCE,
-    STRING,
     STYLE,
     SWING_ANIMATION,
     SWIZZLE,
@@ -61,7 +62,8 @@ public enum CommandParser {
     TIME,
     UUID,
     VEC2,
-    VEC3;
+    VEC3,
+    WORD;
 
     private static final CommandParser[] VALUES = values();
 

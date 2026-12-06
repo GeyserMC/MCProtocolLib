@@ -93,6 +93,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.event.LevelEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.LevelEventType;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.UnknownLevelEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.BlockParticleData;
+import org.geysermc.mcprotocollib.protocol.data.game.level.particle.BubbleColumnUpParticleData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.ColorParticleData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.DustColorTransitionParticleData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.DustParticleData;
@@ -108,6 +109,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.particle.ShriekPartic
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.SpellParticleData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.TrailParticleData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.VibrationParticleData;
+import org.geysermc.mcprotocollib.protocol.data.game.level.particle.WaterCurrentDownParticleData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.positionsource.BlockPositionSource;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.positionsource.EntityPositionSource;
 import org.geysermc.mcprotocollib.protocol.data.game.level.particle.positionsource.PositionSource;
@@ -142,6 +144,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -371,12 +376,67 @@ public class MinecraftTypes {
         buf.writeLong(uuid.getLeastSignificantBits());
     }
 
+    public static PublicKey readX509RSAPublicKey(ByteBuf buf) {
+        return readX509PublicKey(buf, "RSA", 256);
+    }
+
+    public static void writeX509RSAPublicKey(ByteBuf buf, PublicKey key) {
+        writeX509PublicKey(buf, key, "RSA", 256);
+    }
+
+    public static PublicKey readX509XDHPublicKey(ByteBuf buf) {
+        return readX509PublicKey(buf, "XDH", 128);
+    }
+
+    public static void writeX509XDHPublicKey(ByteBuf buf, PublicKey key) {
+        writeX509PublicKey(buf, key, "XDH", 128);
+    }
+
+    private static PublicKey readX509PublicKey(ByteBuf buf, String algorithm, int maxKeySize) {
+        byte[] bytes = MinecraftTypes.readByteArray(buf, 256 + maxKeySize);
+
+        try {
+            return KeyFactory.getInstance(algorithm).generatePublic(new X509EncodedKeySpec(bytes));
+        } catch (Exception e) {
+            throw new IllegalStateException("Malformed public " + algorithm + " key bytes", e);
+        }
+    }
+
+    private static void writeX509PublicKey(ByteBuf buf, PublicKey key, String algorithm, int maxKeySize) {
+        String actualAlgorithm = key.getAlgorithm();
+        if (!actualAlgorithm.equals(algorithm)) {
+            throw new IllegalArgumentException("Expected " + algorithm + " key, but got " + actualAlgorithm);
+        } else {
+            String actualFormat = key.getFormat();
+            if (!actualFormat.equals("X.509")) {
+                throw new IllegalArgumentException("Expected X.509-encoded key, but got " + actualFormat);
+            } else {
+                MinecraftTypes.writeByteArray(buf, key.getEncoded(), 256 + maxKeySize);
+            }
+        }
+    }
+
     public static byte[] readByteArray(ByteBuf buf) {
         return MinecraftTypes.readByteArray(buf, MinecraftTypes::readVarInt);
     }
 
+    public static byte[] readByteArray(ByteBuf buf, int maxLength) {
+        return MinecraftTypes.readByteArray(buf, bufx -> {
+            int length = MinecraftTypes.readVarInt(bufx);
+            if (length > maxLength) {
+                throw new IllegalArgumentException("ByteArray with size " + length + " is bigger than allowed " + maxLength);
+            } else {
+                return length;
+            }
+        });
+    }
+
     public static byte[] readByteArray(ByteBuf buf, ToIntFunction<ByteBuf> reader) {
         int length = reader.applyAsInt(buf);
+        return MinecraftTypes.readFixedSizeByteArray(buf, length);
+    }
+
+    public static byte[] readFixedSizeByteArray(ByteBuf buf, int length) {
         byte[] bytes = new byte[length];
         buf.readBytes(bytes);
         return bytes;
@@ -386,8 +446,26 @@ public class MinecraftTypes {
         MinecraftTypes.writeByteArray(buf, bytes, MinecraftTypes::writeVarInt);
     }
 
+    public static void writeByteArray(ByteBuf buf, byte[] bytes, int maxLength) {
+        MinecraftTypes.writeByteArray(buf, bytes, (bufx, length) -> {
+            if (bytes.length > maxLength) {
+                throw new IllegalArgumentException("ByteArray with size " + length + " is bigger than allowed " + maxLength);
+            }
+
+            MinecraftTypes.writeVarInt(bufx, length);
+        });
+    }
+
     public static void writeByteArray(ByteBuf buf, byte[] bytes, ObjIntConsumer<ByteBuf> writer) {
         writer.accept(buf, bytes.length);
+        MinecraftTypes.writeFixedSizeByteArray(buf, bytes, bytes.length);
+    }
+
+    public static void writeFixedSizeByteArray(ByteBuf buf, byte[] bytes, int length) {
+        if (bytes.length != length) {
+            throw new IllegalArgumentException("Invalid array size, expected " + length + ", but got " + bytes.length);
+        }
+
         buf.writeBytes(bytes);
     }
 
@@ -1059,6 +1137,8 @@ public class MinecraftTypes {
             case SHRIEK -> new ShriekParticleData(MinecraftTypes.readVarInt(buf));
             case TRAIL -> new TrailParticleData(Vector3d.from(buf.readDouble(), buf.readDouble(), buf.readDouble()), buf.readInt(), MinecraftTypes.readVarInt(buf));
             case VIBRATION -> new VibrationParticleData(MinecraftTypes.readPositionSource(buf), MinecraftTypes.readVarInt(buf));
+            case CURRENT_DOWN -> new WaterCurrentDownParticleData(buf.readFloat());
+            case BUBBLE_COLUMN_UP -> new BubbleColumnUpParticleData(buf.readFloat());
             default -> null;
         };
     }
@@ -1108,6 +1188,14 @@ public class MinecraftTypes {
                 VibrationParticleData vibrationData = (VibrationParticleData) Objects.requireNonNull(data);
                 MinecraftTypes.writePositionSource(buf, vibrationData.getPositionSource());
                 MinecraftTypes.writeVarInt(buf, vibrationData.getArrivalTicks());
+            }
+            case CURRENT_DOWN -> {
+                WaterCurrentDownParticleData currentDownData = (WaterCurrentDownParticleData) Objects.requireNonNull(data);
+                buf.writeFloat(currentDownData.radius());
+            }
+            case BUBBLE_COLUMN_UP -> {
+                BubbleColumnUpParticleData bubbleColumnUpData = (BubbleColumnUpParticleData) Objects.requireNonNull(data);
+                buf.writeFloat(bubbleColumnUpData.popChance());
             }
         }
     }

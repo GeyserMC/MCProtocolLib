@@ -20,7 +20,6 @@ import org.geysermc.mcprotocollib.protocol.data.game.command.properties.LongProp
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.PatternStringProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.ResourceProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.ScoreHolderProperties;
-import org.geysermc.mcprotocollib.protocol.data.game.command.properties.StringProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.ValidatableProperties;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.VectorProperties;
 
@@ -158,7 +157,6 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
 
                     case RESOURCE, RESOURCE_OR_TAG, RESOURCE_SELECTOR -> properties = new ResourceProperties(MinecraftTypes.readResourceLocation(in));
                     case SCORE_HOLDER -> properties = new ScoreHolderProperties(in.readBoolean());
-                    case STRING -> properties = StringProperties.from(MinecraftTypes.readVarInt(in));
                     case VEC2, VEC3 -> properties = new VectorProperties(in.readBoolean());
                     default -> {
                     }
@@ -217,7 +215,7 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
 
             if (node.getType() == CommandType.ARGUMENT) {
                 MinecraftTypes.writeVarInt(out, Objects.requireNonNull(node.getParser(), "node must have a parser if ARGUMENT").ordinal());
-                CommandProperties nodeProperties = Objects.requireNonNull(node.getProperties(), "node must have properties if ARGUMENT");
+                CommandProperties nodeProperties = node.getProperties();
                 switch (node.getParser()) {
                     case CONTEXT_FLOAT_PROVIDER, CONTEXT_INT_PROVIDER, LOOT_MODIFIER, LOOT_PREDICATE, LOOT_TABLE, SLOT_SOURCE -> MinecraftTypes.writeVarInt(out, ((ValidatableProperties) nodeProperties).getLootContextParamId());
                     case DOUBLE -> {
@@ -325,7 +323,6 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
                     }
                     case RESOURCE, RESOURCE_OR_TAG, RESOURCE_SELECTOR -> MinecraftTypes.writeResourceLocation(out, ((ResourceProperties) nodeProperties).getRegistryKey());
                     case SCORE_HOLDER -> out.writeBoolean(((ScoreHolderProperties) nodeProperties).isAllowMultiple());
-                    case STRING -> MinecraftTypes.writeVarInt(out, ((StringProperties) nodeProperties).ordinal());
                     case VEC2, VEC3 -> out.writeBoolean(((VectorProperties) nodeProperties).isCenterCorrect());
                     default -> {
                     }

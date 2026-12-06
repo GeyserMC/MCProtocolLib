@@ -15,15 +15,18 @@ public class AESEncryption implements PacketEncryption {
     /**
      * Creates a new AESEncryption instance.
      *
-     * @param key Key to use when encrypting/decrypting data.
+     * @param inKey Key to use when decrypting data.
+     * @param outKey Key to use when encrypting data.
+     * @param inIv IV to use when decrypting data.
+     * @param outIv IV to use when encrypting data.
      * @throws GeneralSecurityException If a security error occurs.
      */
-    public AESEncryption(Key key) throws GeneralSecurityException {
+    public AESEncryption(Key inKey, Key outKey, IvParameterSpec inIv, IvParameterSpec outIv) throws GeneralSecurityException {
         this.inCipher = Cipher.getInstance("AES/CFB8/NoPadding");
-        this.inCipher.init(Cipher.DECRYPT_MODE, key, new IvParameterSpec(key.getEncoded()));
+        this.inCipher.init(Cipher.DECRYPT_MODE, inKey, inIv);
 
         this.outCipher = Cipher.getInstance("AES/CFB8/NoPadding");
-        this.outCipher.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(key.getEncoded()));
+        this.outCipher.init(Cipher.ENCRYPT_MODE, outKey, outIv);
     }
 
     @Override

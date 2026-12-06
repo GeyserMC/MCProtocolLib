@@ -3,9 +3,11 @@ package org.geysermc.mcprotocollib.protocol.packet.login.clientbound;
 import org.geysermc.mcprotocollib.protocol.packet.PacketTest;
 import org.junit.jupiter.api.BeforeEach;
 
+import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.security.spec.NamedParameterSpec;
 import java.util.Random;
 
 public class ClientboundKeyPacketTest extends PacketTest {
@@ -13,16 +15,13 @@ public class ClientboundKeyPacketTest extends PacketTest {
     public void setup() {
         KeyPair keyPair;
         try {
-            KeyPairGenerator keyPairGen = KeyPairGenerator.getInstance("RSA");
-            keyPairGen.initialize(1024);
-            keyPair = keyPairGen.generateKeyPair();
-        } catch (NoSuchAlgorithmException e) {
+            KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("XDH");
+            keyPairGenerator.initialize(NamedParameterSpec.X25519, new SecureRandom());
+            keyPair = keyPairGenerator.generateKeyPair();
+        } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Failed to generate test key pair.", e);
         }
 
-        byte[] verifyToken = new byte[4];
-        new Random().nextBytes(verifyToken);
-
-        this.setPackets(new ClientboundKeyPacket("ServerID", keyPair.getPublic(), verifyToken, true));
+        this.setPackets(new ClientboundKeyPacket(new Random().nextLong(), "server", keyPair.getPublic(), true));
     }
 }
