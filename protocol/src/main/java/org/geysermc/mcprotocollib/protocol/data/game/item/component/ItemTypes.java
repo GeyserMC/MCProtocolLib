@@ -385,12 +385,14 @@ public class ItemTypes {
     }
 
     public static TooltipDisplay readTooltipDisplay(ByteBuf buf) {
+        boolean splitLines = buf.readBoolean();
         boolean hideTooltip = buf.readBoolean();
         List<DataComponentType<?>> hiddenComponents = MinecraftTypes.readList(buf, input -> DataComponentTypes.from(MinecraftTypes.readVarInt(input)));
-        return new TooltipDisplay(hideTooltip, hiddenComponents);
+        return new TooltipDisplay(splitLines, hideTooltip, hiddenComponents);
     }
 
     public static void writeTooltipDisplay(ByteBuf buf, TooltipDisplay tooltipDisplay) {
+        buf.writeBoolean(tooltipDisplay.splitLines());
         buf.writeBoolean(tooltipDisplay.hideTooltip());
         MinecraftTypes.writeList(buf, tooltipDisplay.hiddenComponents(), (output, entry) -> MinecraftTypes.writeVarInt(output, entry.getId()));
     }

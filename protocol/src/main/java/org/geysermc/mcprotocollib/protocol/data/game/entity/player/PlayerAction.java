@@ -1,14 +1,15 @@
 package org.geysermc.mcprotocollib.protocol.data.game.entity.player;
 
 public enum PlayerAction {
-    START_DIGGING,
-    CHANGE_DIGGING_DIRECTION,
-    CANCEL_DIGGING,
-    FINISH_DIGGING,
-    DROP_ITEM_STACK,
+    START_DESTROY_BLOCK,
+    CHANGE_DESTROY_DIRECTION,
+    ABORT_DESTROY_BLOCK,
+    STOP_DESTROY_BLOCK,
+    DROP_ALL_ITEMS,
     DROP_ITEM,
     RELEASE_USE_ITEM,
-    SWAP_HANDS,
+    CANCEL_USE_ITEM,
+    SWAP_ITEM_WITH_OFFHAND,
     STAB;
 
     private static final PlayerAction[] VALUES = values();
