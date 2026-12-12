@@ -1,6 +1,5 @@
 package org.geysermc.mcprotocollib.protocol;
 
-import lombok.AllArgsConstructor;
 import lombok.SneakyThrows;
 import net.kyori.adventure.text.Component;
 import org.geysermc.mcprotocollib.auth.GameProfile;
@@ -38,9 +37,9 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.Serverbound
 import org.geysermc.mcprotocollib.protocol.packet.login.ConnectionOptionsPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundApplyOptionsPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundKeyPacket;
-import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundSetupCompressionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginDisconnectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundSetupCompressionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundHelloPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundKeyPacket;
 import org.geysermc.mcprotocollib.protocol.packet.login.serverbound.ServerboundLoginAcknowledgedPacket;
@@ -61,7 +60,6 @@ import java.util.Objects;
 /**
  * Handles making initial login and status requests for clients.
  */
-@AllArgsConstructor
 public class ClientListener extends SessionAdapter {
     private final HandshakeIntent handshakeIntent;
     private final boolean shouldValidateDecompression;
@@ -71,8 +69,12 @@ public class ClientListener extends SessionAdapter {
     private @Nullable CompressionConfig pendingCompression;
 
     public ClientListener(HandshakeIntent handshakeIntent) {
+        this(handshakeIntent, false);
+    }
+
+    public ClientListener(HandshakeIntent handshakeIntent, boolean shouldValidateDecompression) {
         this.handshakeIntent = handshakeIntent;
-        this.shouldValidateDecompression = false;
+        this.shouldValidateDecompression = shouldValidateDecompression;
     }
 
     @SneakyThrows
