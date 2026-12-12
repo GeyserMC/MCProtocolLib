@@ -4,7 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum PaletteType {
-    BIOME(1, 3, 64),
+    // Since 26.4 biomes are stored per block (16x16x16), with linear palettes up to 4 bits and hash palettes up to 8 bits
+    BIOME(4, 8, 4096),
     BLOCK_STATE(4, 8, 4096);
 
     private final int minBitsPerEntry;
