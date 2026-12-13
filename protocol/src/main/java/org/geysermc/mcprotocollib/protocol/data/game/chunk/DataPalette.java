@@ -118,7 +118,7 @@ public class DataPalette {
     }
 
     private int index(int x, int y, int z) {
-        return y << paletteType.getMaxBitsPerEntry() | z << paletteType.getMinBitsPerEntry() | x;
+        return y << 8 | z << 4 | x;
     }
 
     private static int calculateBitsPerEntry(int registrySize) {
