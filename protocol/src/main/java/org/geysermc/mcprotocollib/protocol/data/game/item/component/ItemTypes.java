@@ -2,6 +2,7 @@ package org.geysermc.mcprotocollib.protocol.data.game.item.component;
 
 import io.netty.buffer.ByteBuf;
 import lombok.NoArgsConstructor;
+import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.cloudburstmc.nbt.NbtList;
@@ -9,6 +10,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.Holder;
+import org.geysermc.mcprotocollib.protocol.data.game.KeyHolder;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.Effect;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.EquipmentSlot;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.ModifierOperation;
@@ -854,5 +856,23 @@ public class ItemTypes {
         }
         MinecraftTypes.writeVarInt(buf, signText.color());
         buf.writeBoolean(signText.hasGlowingText());
+    }
+
+    public static KeyHolder readKeyHolder(ByteBuf buf) {
+        Object tag = MinecraftTypes.readAnyTagOrThrow(buf);
+        if (tag instanceof String string) {
+            try {
+                return new KeyHolder(Key.key(string), null);
+            } catch (InvalidKeyException ignored) {}
+        }
+        return new KeyHolder(null, tag);
+    }
+
+    public static void writeKeyHolder(ByteBuf buf, KeyHolder holder) {
+        if (holder.key() != null) {
+            MinecraftTypes.writeAnyTag(buf, holder.key().asString());
+        } else {
+            MinecraftTypes.writeAnyTag(buf, Objects.requireNonNull(holder.value(), "value may not be null if key is null"));
+        }
     }
 }
