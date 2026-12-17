@@ -993,8 +993,8 @@ public class MinecraftTypes {
         int dimension = MinecraftTypes.readVarInt(buf);
         Key worldName = MinecraftTypes.readResourceLocation(buf);
         long hashedSeed = buf.readLong();
-        GameMode gameMode = GameMode.byId(buf.readByte());
-        GameMode previousGamemode = GameMode.byNullableId(buf.readByte());
+        GameMode gameMode = GameMode.byId(MinecraftTypes.readVarInt(buf));
+        GameMode previousGamemode = GameMode.byOptionalId(MinecraftTypes.readVarInt(buf));
         boolean debug = buf.readBoolean();
         boolean flat = buf.readBoolean();
         GlobalPos lastDeathPos = MinecraftTypes.readNullable(buf, MinecraftTypes::readGlobalPos);
@@ -1007,8 +1007,8 @@ public class MinecraftTypes {
         MinecraftTypes.writeVarInt(buf, info.getDimension());
         MinecraftTypes.writeResourceLocation(buf, info.getWorldName());
         buf.writeLong(info.getHashedSeed());
-        buf.writeByte(info.getGameMode().ordinal());
-        buf.writeByte(GameMode.toNullableId(info.getPreviousGamemode()));
+        MinecraftTypes.writeVarInt(buf, info.getGameMode().ordinal());
+        MinecraftTypes.writeVarInt(buf, GameMode.toOptionalId(info.getPreviousGamemode()));
         buf.writeBoolean(info.isDebug());
         buf.writeBoolean(info.isFlat());
         MinecraftTypes.writeNullable(buf, info.getLastDeathPos(), MinecraftTypes::writeGlobalPos);

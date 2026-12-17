@@ -17,14 +17,14 @@ public enum GameMode implements GameEventValue {
         return id >= 0 && id < VALUES.length ? VALUES[id] : VALUES[0];
     }
 
-    public static @Nullable GameMode byNullableId(int id) {
-        return id == -1 ? null : byId(id);
+    /**
+     * Reads an optional game mode, encoded as 0 for none and id + 1 otherwise. As of 26.3.
+     */
+    public static @Nullable GameMode byOptionalId(int id) {
+        return id == 0 ? null : byId(id - 1);
     }
 
-    public static int toNullableId(@Nullable GameMode gameMode) {
-        if (gameMode != null) {
-            return gameMode.ordinal();
-        }
-        return -1;
+    public static int toOptionalId(@Nullable GameMode gameMode) {
+        return gameMode == null ? 0 : gameMode.ordinal() + 1;
     }
 }
