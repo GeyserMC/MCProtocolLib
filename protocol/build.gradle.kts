@@ -5,7 +5,7 @@ plugins {
     jacoco
 }
 
-version = "26.4-SNAPSHOT"
+version = "26.4.1-SNAPSHOT"
 description = "MCProtocolLib is a simple library for communicating with Minecraft clients and servers."
 
 dependencies {
