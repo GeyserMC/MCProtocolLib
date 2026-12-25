@@ -705,12 +705,12 @@ public class ItemTypes {
     public static Fireworks.FireworkExplosion readFireworkExplosion(ByteBuf buf) {
         int shapeId = MinecraftTypes.readVarInt(buf);
 
-        int[] colors = new int[MinecraftTypes.readVarInt(buf)];
+        int[] colors = new int[MinecraftTypes.readCount(buf, Integer.BYTES)];
         for (int i = 0; i < colors.length; i++) {
             colors[i] = buf.readInt();
         }
 
-        int[] fadeColors = new int[MinecraftTypes.readVarInt(buf)];
+        int[] fadeColors = new int[MinecraftTypes.readCount(buf, Integer.BYTES)];
         for (int i = 0; i < fadeColors.length; i++) {
             fadeColors[i] = buf.readInt();
         }

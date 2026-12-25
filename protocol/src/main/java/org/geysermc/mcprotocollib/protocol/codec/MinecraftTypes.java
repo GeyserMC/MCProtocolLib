@@ -300,6 +300,17 @@ public class MinecraftTypes {
         }
     }
 
+    public static int readCount(ByteBuf buf, int minimumBytesPerElement) {
+        if (minimumBytesPerElement <= 0) {
+            throw new IllegalArgumentException("Minimum element size must be positive");
+        }
+        int count = MinecraftTypes.readVarInt(buf);
+        if (count < 0 || count > buf.readableBytes() / minimumBytesPerElement) {
+            throw new IllegalArgumentException("Array size exceeds available input: " + count);
+        }
+        return count;
+    }
+
     public static <T extends @Nullable Object> void writeLengthPrefixed(ByteBuf buf, int maxLength, T value, BiConsumer<ByteBuf, T> writer) {
         ByteBuf buf2 = Unpooled.buffer();
 
@@ -437,6 +448,9 @@ public class MinecraftTypes {
     }
 
     public static byte[] readFixedSizeByteArray(ByteBuf buf, int length) {
+        if (length < 0 || length > buf.readableBytes()) {
+            throw new IllegalArgumentException("Byte array size exceeds available input: " + length);
+        }
         byte[] bytes = new byte[length];
         buf.readBytes(bytes);
         return bytes;
@@ -475,8 +489,8 @@ public class MinecraftTypes {
 
     public static long[] readLongArray(ByteBuf buf, ToIntFunction<ByteBuf> reader) {
         int length = reader.applyAsInt(buf);
-        if (length < 0) {
-            throw new IllegalArgumentException("Array cannot have length less than 0.");
+        if (length < 0 || length > buf.readableBytes() / Long.BYTES) {
+            throw new IllegalArgumentException("Long array size exceeds available input: " + length);
         }
 
         long[] l = new long[length];
@@ -1236,7 +1250,7 @@ public class MinecraftTypes {
     public static ChatTypeDecoration readChatTypeDecoration(ByteBuf buf) {
         String translationKey = MinecraftTypes.readString(buf);
 
-        int size = MinecraftTypes.readVarInt(buf);
+        int size = MinecraftTypes.readCount(buf, 1);
         List<ChatTypeDecoration.Parameter> parameters = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             parameters.add(ChatTypeDecoration.Parameter.VALUES[MinecraftTypes.readVarInt(buf)]);
@@ -1335,13 +1349,13 @@ public class MinecraftTypes {
         BitSet emptySkyYMask = BitSet.valueOf(MinecraftTypes.readByteArray(buf));
         BitSet emptyBlockYMask = BitSet.valueOf(MinecraftTypes.readByteArray(buf));
 
-        int skyUpdateSize = MinecraftTypes.readVarInt(buf);
+        int skyUpdateSize = MinecraftTypes.readCount(buf, 1);
         List<byte[]> skyUpdates = new ArrayList<>(skyUpdateSize);
         for (int i = 0; i < skyUpdateSize; i++) {
             skyUpdates.add(MinecraftTypes.readByteArray(buf));
         }
 
-        int blockUpdateSize = MinecraftTypes.readVarInt(buf);
+        int blockUpdateSize = MinecraftTypes.readCount(buf, 1);
         List<byte[]> blockUpdates = new ArrayList<>(blockUpdateSize);
         for (int i = 0; i < blockUpdateSize; i++) {
             blockUpdates.add(MinecraftTypes.readByteArray(buf));
@@ -1648,11 +1662,11 @@ public class MinecraftTypes {
                 List<DebugPathInfo.Node> nodes = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode, false);
 
                 List<DebugPathInfo.Node> targetNodes = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
-                DebugPathInfo.Node[] openSet = new DebugPathInfo.Node[MinecraftTypes.readVarInt(buf)];
+                DebugPathInfo.Node[] openSet = new DebugPathInfo.Node[MinecraftTypes.readCount(buf, 1)];
                 for (int i = 0; i < openSet.length; i++) {
                     openSet[i] = MinecraftTypes.readDebugPathNode(buf);
                 }
-                DebugPathInfo.Node[] closedSet = new DebugPathInfo.Node[MinecraftTypes.readVarInt(buf)];
+                DebugPathInfo.Node[] closedSet = new DebugPathInfo.Node[MinecraftTypes.readCount(buf, 1)];
                 for (int i = 0; i < closedSet.length; i++) {
                     closedSet[i] = MinecraftTypes.readDebugPathNode(buf);
                 }
