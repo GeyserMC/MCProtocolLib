@@ -293,10 +293,10 @@ public class MinecraftTypes {
 
     public static <T extends @Nullable Object> T readLengthPrefixed(ByteBuf buf, int maxLength, Function<ByteBuf, T> reader) {
         int length = MinecraftTypes.readVarInt(buf);
-        if (length > maxLength) {
+        if (length < 0 || length > maxLength || length > buf.readableBytes()) {
             throw new IllegalArgumentException("Buffer is longer than maximum allowed length");
         } else {
-            return reader.apply(buf);
+            return reader.apply(buf.readSlice(length));
         }
     }
 
