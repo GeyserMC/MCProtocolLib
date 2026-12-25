@@ -2,6 +2,7 @@ package org.geysermc.mcprotocollib.protocol.data.game.item.component;
 
 import io.netty.buffer.ByteBuf;
 import lombok.NoArgsConstructor;
+import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.cloudburstmc.nbt.NbtList;
@@ -9,6 +10,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.Holder;
+import org.geysermc.mcprotocollib.protocol.data.game.KeyHolder;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.Effect;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.EquipmentSlot;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.ModifierOperation;
@@ -212,7 +214,7 @@ public class ItemTypes {
 
     public static Equippable readEquippable(ByteBuf buf) {
         EquipmentSlot slot = EquipmentSlot.fromId(MinecraftTypes.readVarInt(buf));
-        Sound equipSound = MinecraftTypes.readSound(buf);
+        Sound equipSound = MinecraftTypes.readNullable(buf, MinecraftTypes::readSound);
         Key model = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         Key cameraOverlay = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         HolderSet allowedEntities = MinecraftTypes.readNullable(buf, MinecraftTypes::readHolderSet);
@@ -221,13 +223,13 @@ public class ItemTypes {
         boolean damageOnHurt = buf.readBoolean();
         boolean equipOnInteract = buf.readBoolean();
         boolean canBeSheared = buf.readBoolean();
-        Sound shearingSound = MinecraftTypes.readSound(buf);
+        Sound shearingSound = MinecraftTypes.readNullable(buf, MinecraftTypes::readSound);
         return new Equippable(slot, equipSound, model, cameraOverlay, allowedEntities, dispensable, swappable, damageOnHurt, equipOnInteract, canBeSheared, shearingSound);
     }
 
     public static void writeEquippable(ByteBuf buf, Equippable equippable) {
         MinecraftTypes.writeVarInt(buf, equippable.slot().networkId());
-        MinecraftTypes.writeSound(buf, equippable.equipSound());
+        MinecraftTypes.writeNullable(buf, equippable.equipSound(), MinecraftTypes::writeSound);
         MinecraftTypes.writeNullable(buf, equippable.model(), MinecraftTypes::writeResourceLocation);
         MinecraftTypes.writeNullable(buf, equippable.cameraOverlay(), MinecraftTypes::writeResourceLocation);
         MinecraftTypes.writeNullable(buf, equippable.allowedEntities(), MinecraftTypes::writeHolderSet);
@@ -236,7 +238,7 @@ public class ItemTypes {
         buf.writeBoolean(equippable.damageOnHurt());
         buf.writeBoolean(equippable.equipOnInteract());
         buf.writeBoolean(equippable.canBeSheared());
-        MinecraftTypes.writeSound(buf, equippable.shearingSound());
+        MinecraftTypes.writeNullable(buf, equippable.shearingSound(), MinecraftTypes::writeSound);
     }
 
     public static BlocksAttacks readBlocksAttacks(ByteBuf buf) {
@@ -385,12 +387,14 @@ public class ItemTypes {
     }
 
     public static TooltipDisplay readTooltipDisplay(ByteBuf buf) {
+        boolean splitLines = buf.readBoolean();
         boolean hideTooltip = buf.readBoolean();
         List<DataComponentType<?>> hiddenComponents = MinecraftTypes.readList(buf, input -> DataComponentTypes.from(MinecraftTypes.readVarInt(input)));
-        return new TooltipDisplay(hideTooltip, hiddenComponents);
+        return new TooltipDisplay(splitLines, hideTooltip, hiddenComponents);
     }
 
     public static void writeTooltipDisplay(ByteBuf buf, TooltipDisplay tooltipDisplay) {
+        buf.writeBoolean(tooltipDisplay.splitLines());
         buf.writeBoolean(tooltipDisplay.hideTooltip());
         MinecraftTypes.writeList(buf, tooltipDisplay.hiddenComponents(), (output, entry) -> MinecraftTypes.writeVarInt(output, entry.getId()));
     }
@@ -455,7 +459,7 @@ public class ItemTypes {
     public static Consumable readConsumable(ByteBuf buf) {
         float consumeSeconds = buf.readFloat();
         Consumable.ItemUseAnimation animation = Consumable.ItemUseAnimation.from(MinecraftTypes.readVarInt(buf));
-        Sound sound = MinecraftTypes.readSound(buf);
+        Sound sound = MinecraftTypes.readNullable(buf, MinecraftTypes::readSound);
         boolean hasConsumeParticles = buf.readBoolean();
         List<ConsumeEffect> onConsumeEffects = MinecraftTypes.readList(buf, ItemTypes::readConsumeEffect);
         return new Consumable(consumeSeconds, animation, sound, hasConsumeParticles, onConsumeEffects);
@@ -464,7 +468,7 @@ public class ItemTypes {
     public static void writeConsumable(ByteBuf buf, Consumable consumable) {
         buf.writeFloat(consumable.consumeSeconds());
         MinecraftTypes.writeVarInt(buf, consumable.animation().ordinal());
-        MinecraftTypes.writeSound(buf, consumable.sound());
+        MinecraftTypes.writeNullable(buf, consumable.sound(), MinecraftTypes::writeSound);
         buf.writeBoolean(consumable.hasConsumeParticles());
         MinecraftTypes.writeList(buf, consumable.onConsumeEffects(), ItemTypes::writeConsumeEffect);
     }
@@ -852,5 +856,23 @@ public class ItemTypes {
         }
         MinecraftTypes.writeVarInt(buf, signText.color());
         buf.writeBoolean(signText.hasGlowingText());
+    }
+
+    public static KeyHolder readKeyHolder(ByteBuf buf) {
+        Object tag = MinecraftTypes.readAnyTagOrThrow(buf);
+        if (tag instanceof String string) {
+            try {
+                return new KeyHolder(Key.key(string), null);
+            } catch (InvalidKeyException ignored) {}
+        }
+        return new KeyHolder(null, tag);
+    }
+
+    public static void writeKeyHolder(ByteBuf buf, KeyHolder holder) {
+        if (holder.key() != null) {
+            MinecraftTypes.writeAnyTag(buf, holder.key().asString());
+        } else {
+            MinecraftTypes.writeAnyTag(buf, Objects.requireNonNull(holder.value(), "value may not be null if key is null"));
+        }
     }
 }

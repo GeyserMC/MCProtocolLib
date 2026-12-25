@@ -43,17 +43,8 @@ public class ClientboundPlayerInfoUpdatePacket implements MinecraftPacket {
                         if (in.readBoolean()) {
                             entry.setSessionId(MinecraftTypes.readUUID(in));
                             entry.setExpiresAt(in.readLong());
-                            byte[] keyBytes = MinecraftTypes.readByteArray(in);
-                            entry.setKeySignature(MinecraftTypes.readByteArray(in));
-
-                            PublicKey publicKey;
-                            try {
-                                publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(keyBytes));
-                            } catch (GeneralSecurityException e) {
-                                throw new IllegalStateException("Could not decode public key.", e);
-                            }
-
-                            entry.setPublicKey(publicKey);
+                            entry.setPublicKey(MinecraftTypes.readX509RSAPublicKey(in));
+                            entry.setKeySignature(MinecraftTypes.readByteArray(in, 4096));
                         }
                     }
                     case UPDATE_GAME_MODE -> {
@@ -114,8 +105,8 @@ public class ClientboundPlayerInfoUpdatePacket implements MinecraftPacket {
                         if (entry.getPublicKey() != null) {
                             MinecraftTypes.writeUUID(out, Objects.requireNonNull(entry.getSessionId(), "session ID required for INITIALIZE_CHAT action"));
                             out.writeLong(entry.getExpiresAt());
-                            MinecraftTypes.writeByteArray(out, entry.getPublicKey().getEncoded());
-                            MinecraftTypes.writeByteArray(out, Objects.requireNonNull(entry.getKeySignature(), "key signature required for INITIALIZE_CHAT action"));
+                            MinecraftTypes.writeX509RSAPublicKey(out, entry.getPublicKey());
+                            MinecraftTypes.writeByteArray(out, Objects.requireNonNull(entry.getKeySignature(), "key signature required for INITIALIZE_CHAT action"), 4096);
                         }
                     }
                     case UPDATE_GAME_MODE -> MinecraftTypes.writeVarInt(out, entry.getGameMode().ordinal());

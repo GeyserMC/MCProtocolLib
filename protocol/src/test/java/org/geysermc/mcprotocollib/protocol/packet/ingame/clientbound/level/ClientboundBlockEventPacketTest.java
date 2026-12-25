@@ -19,7 +19,7 @@ public class ClientboundBlockEventPacketTest {
         MinecraftTypes.writePosition(in, Vector3i.from(1, 64, -2));
         in.writeByte(0);
         in.writeByte(0);
-        MinecraftTypes.writeVarInt(in, 1089); // minecraft:potent_sulfur
+        MinecraftTypes.writeVarInt(in, 1100); // minecraft:potent_sulfur
 
         ClientboundBlockEventPacket packet = new ClientboundBlockEventPacket(in);
 

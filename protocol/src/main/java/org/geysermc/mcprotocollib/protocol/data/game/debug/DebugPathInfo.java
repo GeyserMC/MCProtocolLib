@@ -23,7 +23,7 @@ public record DebugPathInfo(Path path, float maxNodeDistance) implements DebugIn
         OPEN,
         WALKABLE,
         WALKABLE_DOOR,
-        TRAPDOOR,
+        DROP_DOWN,
         POWDER_SNOW,
         DANGER_POWDER_SNOW,
         FENCE,
@@ -41,10 +41,11 @@ public record DebugPathInfo(Path path, float maxNodeDistance) implements DebugIn
         DOOR_IRON_CLOSED,
         BREACH,
         LEAVES,
-        STICKY_HONEY,
-        COCOA,
+        STICKY,
+        AVOID_IN_AIR,
         DAMAGE_CAUTIOUS,
-        DANGER_TRAPDOOR;
+        ON_TOP_OF_DROP_DOWN,
+        BIG_MOBS_CLOSE_TO_DANGER;
 
         private static final PathType[] VALUES = values();
 
