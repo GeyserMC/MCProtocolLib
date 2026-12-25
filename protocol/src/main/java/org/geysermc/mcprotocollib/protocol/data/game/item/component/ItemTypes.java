@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -416,7 +417,7 @@ public class ItemTypes {
 
     public static PotionContents readPotionContents(ByteBuf buf) {
         int potionId = buf.readBoolean() ? MinecraftTypes.readVarInt(buf) : -1;
-        int customColor = buf.readBoolean() ? buf.readInt() : -1;
+        OptionalInt customColor = buf.readBoolean() ? OptionalInt.of(buf.readInt()) : OptionalInt.empty();
 
         List<MobEffectInstance> customEffects = MinecraftTypes.readList(buf, ItemTypes::readEffectInstance);
         String customName = MinecraftTypes.readNullable(buf, MinecraftTypes::readString);
@@ -431,7 +432,7 @@ public class ItemTypes {
             MinecraftTypes.writeVarInt(buf, contents.getPotionId());
         }
 
-        if (contents.getCustomColor() < 0) {
+        if (!contents.hasCustomColor()) {
             buf.writeBoolean(false);
         } else {
             buf.writeBoolean(true);
