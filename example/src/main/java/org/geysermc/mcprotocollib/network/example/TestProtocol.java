@@ -45,11 +45,11 @@ public class TestProtocol extends MinecraftProtocol {
             }
         });
 
-        try {
-            this.encrypt = new EncryptionConfig(new AESEncryption(key));
-        } catch (GeneralSecurityException e) {
-            log.error("Failed to create encryption", e);
-        }
+//        try {
+//            this.encrypt = new EncryptionConfig(new AESEncryption(key));
+//        } catch (GeneralSecurityException e) {
+//            log.error("Failed to create encryption", e);
+//        }
     }
 
     @Override

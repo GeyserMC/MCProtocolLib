@@ -150,9 +150,9 @@ class CodecBoundsRegressionTest {
 
     @Test
     void handshakeAndLanguageKeepTheirAsymmetricStringLimits() {
-        var handshake = new ClientIntentionPacket(777, "x".repeat(256), 25565, HandshakeIntent.STATUS);
+        var handshake = new ClientIntentionPacket(MinecraftCodec.CODEC.getProtocolVersion(), "x".repeat(1025), 25565, HandshakeIntent.STATUS);
         rejects(handshake::serialize, ClientIntentionPacket::new);
-        assertPacketRoundTrip(new ClientIntentionPacket(777, "x".repeat(255), 25565, HandshakeIntent.STATUS),
+        assertPacketRoundTrip(new ClientIntentionPacket(MinecraftCodec.CODEC.getProtocolVersion(), "x".repeat(1024), 25565, HandshakeIntent.STATUS),
             ClientIntentionPacket::new);
         rejects(buf -> {
             MinecraftTypes.writeString(buf, "x".repeat(17));

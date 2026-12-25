@@ -20,8 +20,10 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
     private final boolean isStepped;
     private final @Nullable Vector3d endPosition;
     private final @Nullable List<PositionStep> steps;
+    private final boolean startImmediately;
     private final float yRot;
     private final float xRot;
+    private final float yHeadRot;
     private final boolean onGround;
 
     public ClientboundEntityPositionSyncPacket(ByteBuf in) {
@@ -34,12 +36,15 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
                 int tickOffset = MinecraftTypes.readVarInt(buf);
                 return new PositionStep(position, tickOffset);
             });
+            this.startImmediately = in.readBoolean();
         } else {
             this.endPosition = Vector3d.from(in.readDouble(), in.readDouble(), in.readDouble());
             this.steps = null;
+            this.startImmediately = false;
         }
         this.yRot = in.readFloat();
         this.xRot = in.readFloat();
+        this.yHeadRot = in.readFloat();
         this.onGround = in.readBoolean();
     }
 
@@ -54,6 +59,7 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
                 buf.writeDouble(step.position.getZ());
                 MinecraftTypes.writeVarInt(buf, step.tickOffset);
             });
+            out.writeBoolean(this.startImmediately);
         } else {
             Objects.requireNonNull(this.endPosition, "endPosition must not be null if not stepped");
             out.writeDouble(this.endPosition.getX());
@@ -62,6 +68,7 @@ public class ClientboundEntityPositionSyncPacket implements MinecraftPacket {
         }
         out.writeFloat(this.yRot);
         out.writeFloat(this.xRot);
+        out.writeFloat(this.yHeadRot);
         out.writeBoolean(this.onGround);
     }
 

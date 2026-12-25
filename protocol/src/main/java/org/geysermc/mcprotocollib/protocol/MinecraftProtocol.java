@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.crypto.spec.IvParameterSpec;
 import java.io.InputStream;
 import java.security.GeneralSecurityException;
 import java.security.Key;
@@ -195,9 +196,9 @@ public class MinecraftProtocol extends PacketProtocol {
         return Objects.requireNonNull(this.outboundStateRegistry, "packet registries not yet initialised");
     }
 
-    protected EncryptionConfig createEncryption(Key key) {
+    protected EncryptionConfig createEncryption(Key inKey, Key outKey, IvParameterSpec inIv, IvParameterSpec outIv) {
         try {
-            return new EncryptionConfig(new AESEncryption(key));
+            return new EncryptionConfig(new AESEncryption(inKey, outKey, inIv, outIv));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Failed to create protocol encryption.", e);
         }

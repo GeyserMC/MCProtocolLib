@@ -48,7 +48,7 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WireCodecRegressionTest {
-    // These packet-body fixtures were checked against the official 26.3 codecs.
+    // These fixtures use 26.3 packet bodies with particle IDs updated for 26.4.
     @Test
     void blockPropertyListsKeepTheirCountAndValues() {
         String[] fixtures = {
@@ -134,9 +134,9 @@ class WireCodecRegressionTest {
             ParticleType.GEYSER_PLUME, "0a00000001",
             ParticleType.DRAGON_BREATH, "0f3f800000",
             ParticleType.EFFECT, "17000000013f800000",
-            ParticleType.TINTED_LEAVES, "2e00000001",
-            ParticleType.FLASH, "3400000001",
-            ParticleType.INSTANT_EFFECT, "38000000013f800000"
+            ParticleType.TINTED_LEAVES, "2f00000001",
+            ParticleType.FLASH, "3500000001",
+            ParticleType.INSTANT_EFFECT, "39000000013f800000"
         );
         for (var fixture : fixtures.entrySet()) {
             Particle particle = decode(fixture.getValue(), MinecraftTypes::readParticle);
@@ -149,17 +149,19 @@ class WireCodecRegressionTest {
     @Test
     void commandArgumentsWithNoPropertiesCanBeForwarded() {
         Set<CommandParser> withProperties = Set.of(CommandParser.DOUBLE, CommandParser.FLOAT,
-            CommandParser.INTEGER, CommandParser.LONG, CommandParser.STRING, CommandParser.ENTITY,
+            CommandParser.INTEGER, CommandParser.LONG, CommandParser.ENTITY,
             CommandParser.SCORE_HOLDER, CommandParser.TIME, CommandParser.RESOURCE_OR_TAG,
-            CommandParser.RESOURCE_OR_TAG_KEY, CommandParser.RESOURCE, CommandParser.RESOURCE_KEY,
-            CommandParser.RESOURCE_SELECTOR);
+            CommandParser.RESOURCE, CommandParser.RESOURCE_SELECTOR, CommandParser.CONTEXT_FLOAT_PROVIDER,
+            CommandParser.CONTEXT_INT_PROVIDER, CommandParser.LOOT_MODIFIER, CommandParser.LOOT_PREDICATE,
+            CommandParser.LOOT_TABLE, CommandParser.SLOT_SOURCE, CommandParser.PATTERN, CommandParser.VEC2,
+            CommandParser.VEC3);
         int checked = 0;
         for (CommandParser parser : CommandParser.values()) {
             if (withProperties.contains(parser)) {
                 continue;
             }
             var node = new CommandNode(CommandType.ARGUMENT, false, false, new int[0], OptionalInt.empty(),
-                "value", parser, null, null);
+                "value", parser, null, null, null);
             var original = new ClientboundCommandsPacket(new CommandNode[]{node}, 0);
             String wire = encode(original::serialize);
             var decoded = decode(wire, ClientboundCommandsPacket::new);
@@ -168,7 +170,7 @@ class WireCodecRegressionTest {
             assertEquals(wire, encode(decoded::serialize));
             checked++;
         }
-        assertEquals(49, checked);
+        assertEquals(44, checked);
     }
 
     @Test

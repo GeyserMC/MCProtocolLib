@@ -25,25 +25,16 @@ public class ServerboundChatSessionUpdatePacket implements MinecraftPacket {
     public ServerboundChatSessionUpdatePacket(ByteBuf in) {
         this.sessionId = MinecraftTypes.readUUID(in);
         this.expiresAt = in.readLong();
-        byte[] keyBytes = MinecraftTypes.readByteArray(in);
-        this.keySignature = MinecraftTypes.readByteArray(in);
-
-        PublicKey publicKey;
-        try {
-            publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(keyBytes));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Could not decode public key.", e);
-        }
-
-        this.publicKey = publicKey;
+        this.publicKey = MinecraftTypes.readX509RSAPublicKey(in);
+        this.keySignature = MinecraftTypes.readByteArray(in, 4096);
     }
 
     @Override
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeUUID(out, this.sessionId);
         out.writeLong(this.expiresAt);
-        MinecraftTypes.writeByteArray(out, this.publicKey.getEncoded());
-        MinecraftTypes.writeByteArray(out, this.keySignature);
+        MinecraftTypes.writeX509RSAPublicKey(out, this.publicKey);
+        MinecraftTypes.writeByteArray(out, this.keySignature, 4096);
     }
 
     @Override

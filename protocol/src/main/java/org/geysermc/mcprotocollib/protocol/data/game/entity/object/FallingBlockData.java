@@ -7,5 +7,4 @@ import lombok.Data;
 @AllArgsConstructor
 public class FallingBlockData implements ObjectData {
     private final int id;
-    private final int metadata;
 }

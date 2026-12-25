@@ -11,10 +11,8 @@ import org.jspecify.annotations.Nullable;
 public class PlayerSpawnInfo {
     private final int dimension;
     private final Key worldName;
-    private final long hashedSeed;
     private final GameMode gameMode;
     private final @Nullable GameMode previousGamemode;
-    private final boolean debug;
     private final boolean flat;
     private final @Nullable GlobalPos lastDeathPos;
     private final int portalCooldown;

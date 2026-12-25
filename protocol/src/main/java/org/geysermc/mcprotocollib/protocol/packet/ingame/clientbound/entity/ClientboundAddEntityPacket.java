@@ -70,7 +70,7 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
         } else if (this.type == EntityType.ITEM_FRAME || this.type == EntityType.GLOW_ITEM_FRAME || this.type == EntityType.PAINTING) {
             this.data = Direction.VALUES[data];
         } else if (this.type == EntityType.FALLING_BLOCK) {
-            this.data = new FallingBlockData(data & 65535, data >> 16);
+            this.data = new FallingBlockData(data);
         } else if (this.type.isProjectile()) {
             this.data = new ProjectileData(data);
         } else if (this.type == EntityType.WARDEN) {
@@ -103,7 +103,7 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
         } else if (this.data instanceof Direction) {
             data = ((Direction) this.data).ordinal();
         } else if (this.data instanceof FallingBlockData) {
-            data = ((FallingBlockData) this.data).getId() | ((FallingBlockData) this.data).getMetadata() << 16;
+            data = ((FallingBlockData) this.data).getId();
         } else if (this.data instanceof ProjectileData) {
             data = ((ProjectileData) this.data).getOwnerId();
         } else if (this.data instanceof WardenData) {
