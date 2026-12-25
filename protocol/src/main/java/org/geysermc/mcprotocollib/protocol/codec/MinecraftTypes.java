@@ -1145,6 +1145,18 @@ public class MinecraftTypes {
 
     public static void writeParticleData(ByteBuf buf, ParticleType type, @Nullable ParticleData data) {
         switch (type) {
+            case GEYSER, GEYSER_PLUME -> buf.writeInt(((GeyserParticleData) Objects.requireNonNull(data)).waterBlocks());
+            case GEYSER_BASE, GEYSER_POOF -> {
+                GeyserBaseParticleData geyser = (GeyserBaseParticleData) Objects.requireNonNull(data);
+                buf.writeInt(geyser.waterBlocks());
+                buf.writeFloat(geyser.burstImpulseBase());
+            }
+            case DRAGON_BREATH -> buf.writeFloat(((PowerParticleData) Objects.requireNonNull(data)).getPower());
+            case EFFECT, INSTANT_EFFECT -> {
+                SpellParticleData spell = (SpellParticleData) Objects.requireNonNull(data);
+                buf.writeInt(spell.getColor());
+                buf.writeFloat(spell.getPower());
+            }
             case BLOCK, BLOCK_MARKER, FALLING_DUST, DUST_PILLAR, BLOCK_CRUMBLE -> {
                 BlockParticleData blockData = (BlockParticleData) Objects.requireNonNull(data);
                 MinecraftTypes.writeVarInt(buf, blockData.getBlockState());
@@ -1160,7 +1172,7 @@ public class MinecraftTypes {
                 buf.writeInt(dustData.getNewColor());
                 buf.writeFloat(dustData.getScale());
             }
-            case ENTITY_EFFECT -> {
+            case ENTITY_EFFECT, TINTED_LEAVES, FLASH -> {
                 ColorParticleData entityEffectData = (ColorParticleData) Objects.requireNonNull(data);
                 buf.writeInt(entityEffectData.getColor());
             }
