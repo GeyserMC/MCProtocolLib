@@ -1705,7 +1705,7 @@ public class MinecraftTypes {
             }
             case GAME_EVENT_LISTENERS -> info = new DebugGameEventListenerInfo(MinecraftTypes.readVarInt(buf));
             case NEIGHBOR_UPDATES -> info = new DebugNeighborUpdateInfo(MinecraftTypes.readPosition(buf));
-            case GAME_EVENTS -> info = new DebugGameEventInfo(MinecraftTypes.readVarInt(buf), MinecraftTypes.readPosition(buf));
+            case GAME_EVENTS -> info = new DebugGameEventInfo(MinecraftTypes.readVarInt(buf), Vector3d.from(buf.readDouble(), buf.readDouble(), buf.readDouble()));
             default -> info = null;
         }
         return info;
@@ -1820,7 +1820,9 @@ public class MinecraftTypes {
                 DebugGameEventInfo gameEventInfo = (DebugGameEventInfo) debugInfo;
 
                 MinecraftTypes.writeVarInt(buf, gameEventInfo.eventId());
-                MinecraftTypes.writePosition(buf, gameEventInfo.pos());
+                buf.writeDouble(gameEventInfo.pos().getX());
+                buf.writeDouble(gameEventInfo.pos().getY());
+                buf.writeDouble(gameEventInfo.pos().getZ());
             }
         }
     }
