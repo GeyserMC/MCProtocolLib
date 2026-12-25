@@ -37,14 +37,6 @@ public class ClientboundPlayerChatPacket implements MinecraftPacket {
     private final Component name;
     private final @Nullable Component targetName;
 
-    public ClientboundPlayerChatPacket(int globalIndex, UUID sender, int index, byte @Nullable [] messageSignature,
-                                       String content, long timeStamp, long salt, List<MessageSignature> lastSeenMessages,
-                                       @Nullable Component unsignedContent, ChatFilterType filterMask, Holder<ChatType> chatType,
-                                       Component name, @Nullable Component targetName) {
-        this(globalIndex, sender, index, messageSignature, content, timeStamp, salt, lastSeenMessages, unsignedContent,
-            filterMask, new BitSet(), chatType, name, targetName);
-    }
-
     public ClientboundPlayerChatPacket(ByteBuf in) {
         this.globalIndex = MinecraftTypes.readVarInt(in);
         this.sender = MinecraftTypes.readUUID(in);
