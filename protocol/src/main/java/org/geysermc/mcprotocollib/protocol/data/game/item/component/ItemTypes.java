@@ -87,7 +87,9 @@ public class ItemTypes {
                 if (input2.readBoolean()) {
                     return new AdventureModePredicate.PropertyMatcher(name, MinecraftTypes.readString(input2), null, null);
                 } else {
-                    return new AdventureModePredicate.PropertyMatcher(name, null, MinecraftTypes.readString(input2), MinecraftTypes.readString(input2));
+                    return new AdventureModePredicate.PropertyMatcher(name, null,
+                        MinecraftTypes.readNullable(input2, MinecraftTypes::readString),
+                        MinecraftTypes.readNullable(input2, MinecraftTypes::readString));
                 }
             });
         });
@@ -102,18 +104,17 @@ public class ItemTypes {
     public static void writeBlockPredicate(ByteBuf buf, AdventureModePredicate.BlockPredicate blockPredicate) {
         MinecraftTypes.writeNullable(buf, blockPredicate.getBlocks(), MinecraftTypes::writeHolderSet);
         MinecraftTypes.writeNullable(buf, blockPredicate.getProperties(), (output, properties) -> {
-            buf.writeBoolean(true);
-            for (AdventureModePredicate.PropertyMatcher matcher : properties) {
-                MinecraftTypes.writeString(buf, matcher.getName());
+            MinecraftTypes.writeList(output, properties, (target, matcher) -> {
+                MinecraftTypes.writeString(target, matcher.getName());
                 if (matcher.getValue() != null) {
-                    buf.writeBoolean(true);
-                    MinecraftTypes.writeString(buf, matcher.getValue());
+                    target.writeBoolean(true);
+                    MinecraftTypes.writeString(target, matcher.getValue());
                 } else {
-                    buf.writeBoolean(false);
-                    MinecraftTypes.writeString(buf, Objects.requireNonNull(matcher.getMinValue(), "PropertyMatcher must have a min value if not exact"));
-                    MinecraftTypes.writeString(buf, Objects.requireNonNull(matcher.getMaxValue(), "PropertyMatcher must have a max value if not exact"));
+                    target.writeBoolean(false);
+                    MinecraftTypes.writeNullable(target, matcher.getMinValue(), MinecraftTypes::writeString);
+                    MinecraftTypes.writeNullable(target, matcher.getMaxValue(), MinecraftTypes::writeString);
                 }
-            }
+            });
         });
 
         MinecraftTypes.writeNullable(buf, blockPredicate.getNbt(), MinecraftTypes::writeAnyTag);
