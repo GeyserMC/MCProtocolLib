@@ -1251,7 +1251,7 @@ public class MinecraftTypes {
         int size = MinecraftTypes.readVarInt(buf);
         List<ChatTypeDecoration.Parameter> parameters = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
-            parameters.add(ChatTypeDecoration.Parameter.VALUES[MinecraftTypes.readVarInt(buf)]);
+            parameters.add(ChatTypeDecoration.Parameter.fromId(MinecraftTypes.readVarInt(buf)));
         }
 
         NbtMap style = MinecraftTypes.readCompoundTagOrThrow(buf);
@@ -1263,7 +1263,7 @@ public class MinecraftTypes {
 
         MinecraftTypes.writeVarInt(buf, decoration.parameters().size());
         for (ChatTypeDecoration.Parameter parameter : decoration.parameters()) {
-            MinecraftTypes.writeVarInt(buf, parameter.ordinal());
+            MinecraftTypes.writeVarInt(buf, parameter.getId());
         }
 
         MinecraftTypes.writeAnyTag(buf, decoration.style());
