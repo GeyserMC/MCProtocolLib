@@ -49,14 +49,14 @@ public class ClientboundCommandsPacket implements MinecraftPacket {
     private final int rootIndex;
 
     public ClientboundCommandsPacket(ByteBuf in) {
-        this.nodes = new CommandNode[MinecraftTypes.readVarInt(in)];
+        this.nodes = new CommandNode[MinecraftTypes.readCount(in, 1)];
         for (int i = 0; i < this.nodes.length; i++) {
             byte flags = in.readByte();
             CommandType type = CommandType.from(flags & FLAG_TYPE_MASK);
             boolean executable = (flags & FLAG_EXECUTABLE) != 0;
             boolean restricted = (flags & FLAG_RESTRICTED) != 0;
 
-            int[] children = new int[MinecraftTypes.readVarInt(in)];
+            int[] children = new int[MinecraftTypes.readCount(in, 1)];
             for (int j = 0; j < children.length; j++) {
                 children[j] = MinecraftTypes.readVarInt(in);
             }
