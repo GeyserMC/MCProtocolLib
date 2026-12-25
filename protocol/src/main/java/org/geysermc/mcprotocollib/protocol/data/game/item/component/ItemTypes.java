@@ -123,7 +123,7 @@ public class ItemTypes {
 
     public static DataComponentMatchers readDataComponentMatchers(ByteBuf buf) {
         Map<DataComponentType<?>, DataComponent<?, ?>> exactMatchers = MinecraftTypes.readExactComponentMatcher(buf);
-        Map<DataComponentMatchers.PredicateType, NbtMap> partialMatchers = new HashMap<>();
+        Map<DataComponentMatchers.PredicateType, Object> partialMatchers = new HashMap<>();
 
         int count = MinecraftTypes.readVarInt(buf);
         if (count > 64) {
@@ -132,7 +132,7 @@ public class ItemTypes {
 
         for (int i = 0; i < count; i++) {
             DataComponentMatchers.PredicateType type = new DataComponentMatchers.PredicateType(buf.readBoolean(), MinecraftTypes.readVarInt(buf));
-            partialMatchers.put(type, MinecraftTypes.readCompoundTagOrThrow(buf));
+            partialMatchers.put(type, MinecraftTypes.readAnyTagOrThrow(buf));
         }
 
         return new DataComponentMatchers(exactMatchers, partialMatchers);
@@ -147,7 +147,7 @@ public class ItemTypes {
         }
 
         MinecraftTypes.writeVarInt(buf, count);
-        for (Map.Entry<DataComponentMatchers.PredicateType, NbtMap> entry : matchers.partialMatchers().entrySet()) {
+        for (Map.Entry<DataComponentMatchers.PredicateType, ?> entry : matchers.partialMatchers().entrySet()) {
             buf.writeBoolean(entry.getKey().isPredicate());
             MinecraftTypes.writeVarInt(buf, entry.getKey().id());
             MinecraftTypes.writeAnyTag(buf, entry.getValue());
