@@ -212,10 +212,9 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
         }
         Object player = map.get("player");
         if (player != null) {
-            PlayerHeadObjectContents.Builder contents = ResolvableProfileSerializerImpl.deserialize(player)
-                .hat(map.getBoolean("hat", true));
+            PlayerHeadObjectContents contents = ResolvableProfileSerializerImpl.deserialize(player, map.getBoolean("hat", true));
             return Optional.of(Component.object()
-                .contents(contents.build())
+                .contents(contents)
                 .fallback(fallback));
         }
         return Optional.empty();
