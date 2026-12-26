@@ -19,7 +19,12 @@ class HeadSkinPatchTest {
         var serializer = NbtComponentSerializer.nbt();
         ObjectComponent component = (ObjectComponent) serializer.deserialize(input);
         PlayerHeadObjectContents contents = (PlayerHeadObjectContents) component.contents();
-        assertEquals(3, contents.profileProperties().stream().filter(NbtSkinPatchProperty.class::isInstance).count());
+        NbtPlayerHead head = NbtPlayerHead.from(contents);
+        assertEquals(1, head.profile().profileProperties().size());
+        assertEquals("ordinary", head.profile().profileProperties().getFirst().value());
+        assertEquals("minecraft:cloak", head.cape().asString());
+        assertEquals("minecraft:wings", head.elytra().asString());
+        assertEquals(NbtPlayerHead.Model.SLIM, head.model());
         assertEquals(input, serializer.serialize(component.contents(contents.toBuilder().build())));
     }
 }

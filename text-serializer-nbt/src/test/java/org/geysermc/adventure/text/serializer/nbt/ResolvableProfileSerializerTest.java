@@ -67,7 +67,7 @@ public class ResolvableProfileSerializerTest {
     @ParameterizedTest
     @FieldSource("PROFILES")
     void testDeserialize(NbtMapBuilder map, PlayerHeadObjectContents.Builder result) {
-        Assertions.assertEquals(result.build(), ResolvableProfileSerializerImpl.deserialize(map.build()).build());
+        Assertions.assertEquals(result.build(), ResolvableProfileSerializerImpl.deserialize(map.build(), true));
     }
 
     @ParameterizedTest
@@ -78,11 +78,11 @@ public class ResolvableProfileSerializerTest {
 
     @Test
     void testDeserializePlayerName() {
-        Assertions.assertEquals(ObjectContents.playerHead("Redned"), ResolvableProfileSerializerImpl.deserialize("Redned").build());
+        Assertions.assertEquals(ObjectContents.playerHead("Redned"), ResolvableProfileSerializerImpl.deserialize("Redned", true));
     }
 
     @Test
     void testDeserializeInvalidProfile() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> ResolvableProfileSerializerImpl.deserialize(1234));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResolvableProfileSerializerImpl.deserialize(1234, true));
     }
 }
