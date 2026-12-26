@@ -11,16 +11,21 @@ import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 @With
 @AllArgsConstructor
 public class ServerboundCommandSuggestionPacket implements MinecraftPacket {
+    private static final int MAX_COMMAND_LENGTH = 32500;
+
     private final int transactionId;
     private final String text;
 
     public ServerboundCommandSuggestionPacket(ByteBuf in) {
         this.transactionId = MinecraftTypes.readVarInt(in);
-        this.text = MinecraftTypes.readString(in, 32500);
+        this.text = MinecraftTypes.readString(in, MAX_COMMAND_LENGTH);
     }
 
     @Override
     public void serialize(ByteBuf out) {
+        if (this.text.length() > MAX_COMMAND_LENGTH) {
+            throw new IllegalArgumentException("Command exceeds " + MAX_COMMAND_LENGTH + " characters");
+        }
         MinecraftTypes.writeVarInt(out, this.transactionId);
         MinecraftTypes.writeString(out, this.text);
     }
