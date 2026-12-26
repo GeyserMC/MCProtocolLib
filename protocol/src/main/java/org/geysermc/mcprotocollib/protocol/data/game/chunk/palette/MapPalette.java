@@ -71,6 +71,7 @@ public class MapPalette implements Palette {
     @Override
     public MapPalette copy() {
         MapPalette mapPalette = new MapPalette(this.capacity, Arrays.copyOf(this.idToState, this.idToState.length), this.nextId);
+        mapPalette.stateToId.defaultReturnValue(MISSING_ID);
         mapPalette.stateToId.putAll(this.stateToId);
         return mapPalette;
     }
