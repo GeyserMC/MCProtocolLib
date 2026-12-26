@@ -1953,20 +1953,27 @@ public class MinecraftTypes {
         }
     }
 
+    public static void writePlayerName(ByteBuf buf, String name) {
+        if (name.length() > 16) {
+            throw new IllegalArgumentException("Player name exceeds 16 characters");
+        }
+        MinecraftTypes.writeString(buf, name);
+    }
+
     public static GameProfile readStaticGameProfile(ByteBuf buf) {
-        GameProfile profile = new GameProfile(MinecraftTypes.readUUID(buf), MinecraftTypes.readString(buf));
+        GameProfile profile = new GameProfile(MinecraftTypes.readUUID(buf), MinecraftTypes.readString(buf, 16));
         profile.setProperties(MinecraftTypes.readList(buf, MinecraftTypes::readProperty));
         return profile;
     }
 
     public static void writeStaticGameProfile(ByteBuf buf, GameProfile profile) {
         MinecraftTypes.writeUUID(buf, Objects.requireNonNull(profile.getId(), "static game profile must have UUID"));
-        MinecraftTypes.writeString(buf, Objects.requireNonNull(profile.getName(), "static game profile must have name"));
+        MinecraftTypes.writePlayerName(buf, Objects.requireNonNull(profile.getName(), "static game profile must have name"));
         MinecraftTypes.writeList(buf, profile.getProperties(), MinecraftTypes::writeProperty);
     }
 
     public static GameProfile readDynamicGameProfile(ByteBuf buf) {
-        String name = MinecraftTypes.readNullable(buf, MinecraftTypes::readString);
+        String name = MinecraftTypes.readNullable(buf, in -> MinecraftTypes.readString(in, 16));
         UUID id = MinecraftTypes.readNullable(buf, MinecraftTypes::readUUID);
         GameProfile profile = new GameProfile(id, name);
 
@@ -1977,7 +1984,7 @@ public class MinecraftTypes {
     }
 
     public static void writeDynamicGameProfile(ByteBuf buf, GameProfile profile) {
-        MinecraftTypes.writeNullable(buf, profile.getName(), MinecraftTypes::writeString);
+        MinecraftTypes.writeNullable(buf, profile.getName(), MinecraftTypes::writePlayerName);
         MinecraftTypes.writeNullable(buf, profile.getId(), MinecraftTypes::writeUUID);
 
         MinecraftTypes.writeList(buf, profile.getProperties(), MinecraftTypes::writeProperty);
