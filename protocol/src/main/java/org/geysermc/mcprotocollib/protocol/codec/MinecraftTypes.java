@@ -2018,20 +2018,20 @@ public class MinecraftTypes {
     }
 
     public static ResolvableProfile readResolvableProfile(ByteBuf buf) {
-        boolean dynamic = !buf.readBoolean();
-        GameProfile profile = dynamic ? MinecraftTypes.readDynamicGameProfile(buf) : MinecraftTypes.readStaticGameProfile(buf);
+        boolean partial = !buf.readBoolean();
+        GameProfile profile = partial ? MinecraftTypes.readDynamicGameProfile(buf) : MinecraftTypes.readStaticGameProfile(buf);
         Key body = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         Key cape = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         Key elytra = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         TextureModel model = MinecraftTypes.readNullable(buf, in -> {
             return in.readBoolean() ? TextureModel.SLIM : TextureModel.WIDE;
         });
-        return new ResolvableProfile(profile, body, cape, elytra, model, dynamic);
+        return new ResolvableProfile(profile, body, cape, elytra, model, partial);
     }
 
     public static void writeResolvableProfile(ByteBuf buf, ResolvableProfile profile) {
-        buf.writeBoolean(!profile.isDynamic());
-        if (!profile.isDynamic()) {
+        buf.writeBoolean(!profile.isPartial());
+        if (!profile.isPartial()) {
             MinecraftTypes.writeStaticGameProfile(buf, profile.getProfile());
         } else {
             MinecraftTypes.writeDynamicGameProfile(buf, profile.getProfile());

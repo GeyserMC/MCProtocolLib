@@ -20,7 +20,7 @@ public class ResolvableProfile {
     private final @Nullable Key cape;
     private final @Nullable Key elytra;
     private final @Nullable TextureModel model;
-    private final boolean dynamic;
+    private final boolean partial;
 
     @EqualsAndHashCode.Include
     private List<GameProfile.Property> properties() {
@@ -28,7 +28,22 @@ public class ResolvableProfile {
     }
 
     public ResolvableProfile(GameProfile profile) {
-        // A profile is dynamic in Java 1.21.9 when it is missing UUID, name, or properties (empty properties are fine)
-        this(profile, null, null, null, null, !profile.isComplete() || profile.getProperties() == null);
+        this(profile, null, null, null, null, !profile.isComplete());
+    }
+
+    /**
+     * A partial profile needs a lookup only when it has exactly one identifier and no properties.
+     */
+    public boolean isDynamic() {
+        return this.partial && this.profile.getProperties().isEmpty()
+                && (this.profile.getName() != null) != (this.profile.getId() != null);
+    }
+
+    /**
+     * @deprecated Use {@link #withPartial(boolean)} to select the wire format.
+     */
+    @Deprecated
+    public ResolvableProfile withDynamic(boolean dynamic) {
+        return this.withPartial(dynamic);
     }
 }
