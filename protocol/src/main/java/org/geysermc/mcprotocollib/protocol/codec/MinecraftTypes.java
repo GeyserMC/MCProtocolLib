@@ -902,6 +902,10 @@ public class MinecraftTypes {
         return Vector3f.from(x, y, z);
     }
 
+    public static void writePackedDegrees(ByteBuf buf, float degrees) {
+        buf.writeByte((int) Math.floor(degrees * 256F / 360F));
+    }
+
     public static void writeRotation(ByteBuf buf, Vector3f rot) {
         buf.writeFloat(rot.getX());
         buf.writeFloat(rot.getY());

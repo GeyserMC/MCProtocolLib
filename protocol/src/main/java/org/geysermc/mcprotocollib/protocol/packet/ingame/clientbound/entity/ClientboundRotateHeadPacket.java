@@ -22,7 +22,7 @@ public class ClientboundRotateHeadPacket implements MinecraftPacket {
     @Override
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeVarInt(out, this.entityId);
-        out.writeByte((byte) (this.headYaw * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.headYaw);
     }
 
     @Override

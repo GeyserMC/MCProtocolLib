@@ -93,9 +93,9 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
         out.writeDouble(this.y);
         out.writeDouble(this.z);
         MinecraftTypes.writeLpVec3(out, this.movement);
-        out.writeByte((byte) (this.pitch * 256 / 360));
-        out.writeByte((byte) (this.yaw * 256 / 360));
-        out.writeByte((byte) (this.headYaw * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.pitch);
+        MinecraftTypes.writePackedDegrees(out, this.yaw);
+        MinecraftTypes.writePackedDegrees(out, this.headYaw);
 
         int data = 0;
         if (this.data instanceof MinecartType) {
