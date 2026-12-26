@@ -72,7 +72,7 @@ public class ClientboundBlockEventPacket implements MinecraftPacket {
                 this.value = new NoteBlockValue();
             } else if (this.blockId == STICKY_PISTON || this.blockId == PISTON) {
                 this.type = PistonValueType.from(rawType);
-                this.value = new PistonValue(Direction.from(Math.abs((rawValue & 7) % 6)));
+                this.value = new PistonValue(Direction.from3DDataValue(rawValue & 7));
             } else if (this.blockId == MOB_SPAWNER) {
                 this.type = MobSpawnerValueType.from(rawType - 1);
                 this.value = new MobSpawnerValue();
@@ -86,7 +86,7 @@ public class ClientboundBlockEventPacket implements MinecraftPacket {
                 this.value = new EndGatewayValue();
             } else if (this.blockId == BELL) {
                 this.type = BellValueType.from(rawType - 1);
-                this.value = new BellValue(Direction.from(Math.abs(rawValue % 6)));
+                this.value = new BellValue(Direction.from3DDataValue(rawValue));
             } else if (this.blockId == DECORATED_POT) {
                 this.type = DecoratedPotValueType.from(rawType - 1);
                 this.value = new DecoratedPotValue(WobbleStyle.from(Math.abs(rawValue % 2)));
