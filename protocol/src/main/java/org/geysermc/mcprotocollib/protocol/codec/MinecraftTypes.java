@@ -908,6 +908,14 @@ public class MinecraftTypes {
         buf.writeFloat(rot.getZ());
     }
 
+    public static float readPackedDegrees(ByteBuf buf) {
+        return buf.readByte() * 360F / 256F;
+    }
+
+    public static void writePackedDegrees(ByteBuf buf, float degrees) {
+        buf.writeByte((int) Math.floor(degrees * 256F / 360F));
+    }
+
     public static Quaternionf readQuaternion(ByteBuf buf) {
         float x = buf.readFloat();
         float y = buf.readFloat();
