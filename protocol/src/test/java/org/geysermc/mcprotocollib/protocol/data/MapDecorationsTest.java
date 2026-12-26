@@ -17,9 +17,8 @@ class MapDecorationsTest {
             new ClientboundMapItemDataPacket(1, (byte) 0, false, new MapIcon[0]).serialize(buffer);
             ClientboundMapItemDataPacket unchanged = new ClientboundMapItemDataPacket(buffer);
             ClientboundMapItemDataPacket clear = new ClientboundMapItemDataPacket(buffer);
-            assertFalse(unchanged.hasIconUpdate());
-            assertTrue(clear.hasIconUpdate());
-            assertArrayEquals(unchanged.getIcons(), clear.getIcons());
+            assertNull(unchanged.getIcons());
+            assertArrayEquals(new MapIcon[0], clear.getIcons());
             assertNotEquals(unchanged, clear);
         } finally {
             buffer.release();
