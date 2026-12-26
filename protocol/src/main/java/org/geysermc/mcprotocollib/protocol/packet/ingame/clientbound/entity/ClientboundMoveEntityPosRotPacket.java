@@ -66,8 +66,17 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
         this.pitch = in.readByte() * 360 / 256f;
     }
 
+    public ClientboundMoveEntityPosRotPacket withSteps(@Nullable List<DeltaStep> steps) {
+        return new ClientboundMoveEntityPosRotPacket(this.entityId, this.onGround, steps == null ? 0 : steps.size(),
+            this.startImmediately, steps, this.moveX, this.moveY, this.moveZ, this.yaw, this.pitch);
+    }
+
     @Override
     public void serialize(ByteBuf out) {
+        if (this.stepCount != (this.steps == null ? 0 : this.steps.size())) {
+            throw new IllegalArgumentException("Movement step count does not match the step list");
+        }
+
         MinecraftTypes.writeVarInt(out, this.entityId);
         MinecraftTypes.writeVarInt(out, (this.onGround ? 1 : 0) | this.stepCount << 1);
 
