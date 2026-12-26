@@ -8,6 +8,8 @@ import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.level.block.BlockChangeEntry;
 
+import java.util.Objects;
+
 @Data
 @With
 public class ClientboundSectionBlocksUpdatePacket implements MinecraftPacket {
@@ -20,14 +22,10 @@ public class ClientboundSectionBlocksUpdatePacket implements MinecraftPacket {
     private final BlockChangeEntry[] entries;
 
     public ClientboundSectionBlocksUpdatePacket(int chunkX, int chunkY, int chunkZ, BlockChangeEntry... entries) {
-        if (entries == null || entries.length == 0) {
-            throw new IllegalArgumentException("Entries must contain at least 1 value.");
-        }
-
         this.chunkX = chunkX;
         this.chunkY = chunkY;
         this.chunkZ = chunkZ;
-        this.entries = entries;
+        this.entries = Objects.requireNonNull(entries, "entries");
     }
 
     public ClientboundSectionBlocksUpdatePacket(ByteBuf in) {
