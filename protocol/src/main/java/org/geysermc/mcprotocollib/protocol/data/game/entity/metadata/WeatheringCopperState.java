@@ -9,6 +9,6 @@ public enum WeatheringCopperState {
     private static final WeatheringCopperState[] VALUES = values();
 
     public static WeatheringCopperState from(int id) {
-        return VALUES[id];
+        return VALUES[Math.max(0, Math.min(id, VALUES.length - 1))];
     }
 }

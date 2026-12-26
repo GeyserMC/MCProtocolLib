@@ -23,6 +23,6 @@ public enum Pose {
     private static final Pose[] VALUES = values();
 
     public static Pose from(int id) {
-        return VALUES[id];
+        return id >= 0 && id < VALUES.length ? VALUES[id] : STANDING;
     }
 }
