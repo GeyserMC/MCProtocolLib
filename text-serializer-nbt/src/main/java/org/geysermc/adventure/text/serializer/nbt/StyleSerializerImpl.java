@@ -10,12 +10,18 @@ import org.cloudburstmc.nbt.NbtMapBuilder;
 
 final class StyleSerializerImpl {
 
+    // Adventure maps matching RGB values to named colors, which changes the serialized component.
+    private record DirectColor(int value) implements TextColor {
+    }
+
     static Style deserialize(NbtMap map, NbtComponentSerializer componentSerializer) {
         return Style.style(builder -> {
             map.listenForString("color", color -> {
                 TextColor parsed = TextColor.fromHexString(color);
                 if (parsed == null) {
                     parsed = NamedTextColor.NAMES.valueOrThrow(color);
+                } else if (parsed instanceof NamedTextColor) {
+                    parsed = new DirectColor(parsed.value());
                 }
                 builder.color(parsed);
             });

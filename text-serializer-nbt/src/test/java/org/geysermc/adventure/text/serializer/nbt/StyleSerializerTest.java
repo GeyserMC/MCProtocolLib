@@ -15,10 +15,21 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
 public class StyleSerializerTest {
+    @ParameterizedTest
+    @ValueSource(strings = {"#FF5555", "#FFFFFF", "#000000", "#123ABC", "red"})
+    void preservesColorEncoding(String color) {
+        NbtMap input = NbtMap.builder().putString("text", "Hello").putString("color", color).build();
+        NbtComponentSerializer serializer = NbtComponentSerializer.nbt();
+        Component component = serializer.deserialize(input);
+        Assertions.assertEquals(input, serializer.serialize(component));
+        Assertions.assertEquals(component, serializer.deserialize(input));
+    }
+
     static final List<Arguments> STYLES = List.of(
         Arguments.arguments(
             NbtMap.builder()
