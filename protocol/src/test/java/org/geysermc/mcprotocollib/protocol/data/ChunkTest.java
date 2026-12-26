@@ -68,4 +68,11 @@ public class ChunkTest {
             assertNotEquals(section, copy, "Deep copy is not deep: " + section + " vs " + copy);
         }
     }
+
+    @Test
+    public void testReplacingBlockReturnsPreviousState() {
+        DataPalette blocks = DataPalette.createForBlockState(42, BLOCK_STATE_REGISTRY_SIZE);
+        assertEquals(42, blocks.set(0, 0, 0, 17));
+        assertEquals(17, blocks.set(0, 0, 0, 0));
+    }
 }
