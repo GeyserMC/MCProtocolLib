@@ -99,12 +99,13 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
     // When adding support for new components, make sure to follow the same parsing order as here:
     // https://mcsrc.dev/2/26.2/net/minecraft/network/chat/ComponentSerialization#L120-128
     private ComponentBuilder<?, ?> deserializeFuzzyComponent(NbtMap map) {
+        String type = map.getString("type", null);
         String text = map.getString("text", null);
-        if (text != null) {
+        if (text != null && (type == null || type.equals("text"))) {
             return Component.text().content(text);
         }
         String translate = map.getString("translate", null);
-        if (translate != null) {
+        if (translate != null && (type == null || type.equals("translatable"))) {
             String fallback = map.getString("fallback", null);
             List<TranslationArgument> translationArguments = HeterogeneousNbtList.getList(map, "with").stream().map(this::deserializeTranslationArgument).toList();
             return Component.translatable()
@@ -113,25 +114,29 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
                 .arguments(translationArguments);
         }
         String keybind = map.getString("keybind", null);
-        if (keybind != null) {
+        if (keybind != null && (type == null || type.equals("keybind"))) {
             return Component.keybind().keybind(keybind);
         }
         NbtMap score = map.getCompound("score", null);
-        if (score != null) {
+        if (score != null && (type == null || type.equals("score"))) {
             return Component.score()
                 .name(score.getString("name", null))
                 .objective(score.getString("objective", null));
         }
         String selector = map.getString("selector", null);
-        if (selector != null) {
+        if (selector != null && (type == null || type.equals("selector"))) {
             Component separator = deserializeOrNull(map.get("separator"));
             return Component.selector()
                 .pattern(selector)
                 .separator(separator);
         }
-        return deserializeFuzzyNbtContentsComponent(map)
-            .or(() -> deserializeFuzzyObjectComponent(map))
-            .orElseThrow(() -> new IllegalArgumentException("Don't know how to parse component: " + map));
+        Optional<ComponentBuilder<?, ?>> result = switch (type) {
+            case null -> deserializeFuzzyNbtContentsComponent(map).or(() -> deserializeFuzzyObjectComponent(map));
+            case "nbt" -> deserializeFuzzyNbtContentsComponent(map);
+            case "object" -> deserializeFuzzyObjectComponent(map);
+            default -> Optional.empty();
+        };
+        return result.orElseThrow(() -> new IllegalArgumentException("Don't know how to parse component: " + map));
     }
 
     @VisibleForTesting
@@ -168,16 +173,17 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
             .plain(plain)
             .separator(separator);
 
+        String source = map.getString("source", null);
         String entity = map.getString("entity", null);
-        if (entity != null) {
+        if (entity != null && (source == null || source.equals("entity"))) {
             return Optional.of(baseBuilder.apply(Component.entityNBT().selector(entity)));
         }
         String block = map.getString("block", null);
-        if (block != null) {
+        if (block != null && (source == null || source.equals("block"))) {
             return Optional.of(baseBuilder.apply(Component.blockNBT().pos(BlockNBTComponent.Pos.fromString(block))));
         }
         String storage = map.getString("storage", null);
-        if (storage != null) {
+        if (storage != null && (source == null || source.equals("storage"))) {
             return Optional.of(baseBuilder.apply(Component.storageNBT().storage(Key.key(storage))));
         }
         throw new IllegalArgumentException("Don't know how to parse NBT component: " + map);
@@ -203,15 +209,16 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
     @VisibleForTesting
     Optional<ComponentBuilder<?, ?>> deserializeFuzzyObjectComponent(NbtMap map) {
         Component fallback = deserializeOrNull(map.get("fallback"));
+        String object = map.getString("object", null);
         String sprite = map.getString("sprite", null);
-        if (sprite != null) {
+        if (sprite != null && (object == null || object.equals("atlas"))) {
             String atlas = map.getString("atlas", null);
             return Optional.of(Component.object()
                 .contents(ObjectContents.sprite(atlas == null ? SpriteObjectContents.DEFAULT_ATLAS : Key.key(atlas), Key.key(sprite)))
                 .fallback(fallback));
         }
         Object player = map.get("player");
-        if (player != null) {
+        if (player != null && (object == null || object.equals("player"))) {
             PlayerHeadObjectContents.Builder contents = ResolvableProfileSerializerImpl.deserialize(player)
                 .hat(map.getBoolean("hat", true));
             return Optional.of(Component.object()
