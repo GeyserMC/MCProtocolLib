@@ -73,7 +73,7 @@ public class ClientboundPlayerChatPacket implements MinecraftPacket {
         MinecraftTypes.writeVarInt(out, this.index);
         MinecraftTypes.writeNullable(out, this.messageSignature, ByteBuf::writeBytes);
 
-        MinecraftTypes.writeString(out, this.content);
+        MinecraftTypes.writeString(out, this.content, 256);
         out.writeLong(this.timeStamp);
         out.writeLong(this.salt);
 

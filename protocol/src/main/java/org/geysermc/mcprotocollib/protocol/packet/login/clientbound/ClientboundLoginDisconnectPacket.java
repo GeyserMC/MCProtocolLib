@@ -29,6 +29,6 @@ public class ClientboundLoginDisconnectPacket implements MinecraftPacket {
 
     @Override
     public void serialize(ByteBuf out) {
-        MinecraftTypes.writeString(out, DefaultComponentSerializer.get().serialize(reason));
+        MinecraftTypes.writeString(out, DefaultComponentSerializer.get().serialize(reason), MAX_COMPONENT_STRING_LENGTH);
     }
 }

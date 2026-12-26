@@ -243,7 +243,15 @@ public class MinecraftTypes {
     }
 
     public static void writeString(ByteBuf buf, String value) {
-        MinecraftTypes.writeVarInt(buf, ByteBufUtil.utf8Bytes(value));
+        MinecraftTypes.writeString(buf, value, Short.MAX_VALUE);
+    }
+
+    public static void writeString(ByteBuf buf, String value, int maxLength) {
+        int length = ByteBufUtil.utf8Bytes(value);
+        if (value.length() > maxLength || length > (long) maxLength * 3) {
+            throw new IllegalArgumentException("String is longer than maximum allowed length: " + maxLength);
+        }
+        MinecraftTypes.writeVarInt(buf, length);
         buf.writeCharSequence(value, StandardCharsets.UTF_8);
     }
 
@@ -265,23 +273,23 @@ public class MinecraftTypes {
     }
 
     public static <T> List<T> readList(ByteBuf buf, Function<ByteBuf, T> reader) {
-        return readList(buf, reader, true);
+        return readList(buf, reader, Integer.MAX_VALUE);
     }
 
     public static <T> List<T> readList(ByteBuf buf, Function<ByteBuf, T> reader, boolean isNew) {
+        return readList(buf, reader);
+    }
+
+    public static <T> List<T> readList(ByteBuf buf, Function<ByteBuf, T> reader, int maxSize) {
         int size = MinecraftTypes.readVarInt(buf);
-        List<T> list;
-        if (isNew) {
-            list = new ArrayList<>(Math.min(size, 65536));
-        } else {
-            list = new ArrayList<>(size);
+        if (size < 0 || size > maxSize) {
+            throw new IllegalArgumentException("List size exceeds maximum allowed: " + maxSize);
         }
-
+        List<T> values = new ArrayList<>(Math.min(size, 65536));
         for (int i = 0; i < size; i++) {
-            list.add(reader.apply(buf));
+            values.add(reader.apply(buf));
         }
-
-        return list;
+        return values;
     }
 
     public static <T> void writeList(ByteBuf buf, List<T> value, BiConsumer<ByteBuf, T> writer) {
