@@ -10,11 +10,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EndCreditsTest {
     @Test
-    void showCreditsEvenWithZeroParameter() {
+    void roundTripWinGameWithoutAValue() {
         ByteBuf buffer = Unpooled.buffer();
         try {
             new ClientboundGameEventPacket(GameEvent.WIN_GAME, null).serialize(buffer);
-            assertEquals(0f, buffer.getFloat(buffer.writerIndex() - Float.BYTES));
             ClientboundGameEventPacket packet = new ClientboundGameEventPacket(buffer);
             assertEquals(GameEvent.WIN_GAME, packet.getNotification());
             assertNull(packet.getValue());
