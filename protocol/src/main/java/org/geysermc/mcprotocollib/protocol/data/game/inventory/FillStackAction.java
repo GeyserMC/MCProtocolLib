@@ -1,7 +1,8 @@
 package org.geysermc.mcprotocollib.protocol.data.game.inventory;
 
 public enum FillStackAction implements ContainerAction {
-    FILL;
+    FILL,
+    FILL_REVERSE;
 
     public int getId() {
         return this.ordinal();
