@@ -27,8 +27,8 @@ public class ClientboundMoveEntityRotPacket implements MinecraftPacket {
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeVarInt(out, this.entityId);
         out.writeBoolean(this.onGround);
-        out.writeByte((byte) (this.yaw * 256 / 360));
-        out.writeByte((byte) (this.pitch * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.yaw);
+        MinecraftTypes.writePackedDegrees(out, this.pitch);
     }
 
     @Override

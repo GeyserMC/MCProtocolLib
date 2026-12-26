@@ -86,8 +86,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             }
         }
 
-        out.writeByte((byte) (this.yaw * 256 / 360));
-        out.writeByte((byte) (this.pitch * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.yaw);
+        MinecraftTypes.writePackedDegrees(out, this.pitch);
     }
 
     @Override
