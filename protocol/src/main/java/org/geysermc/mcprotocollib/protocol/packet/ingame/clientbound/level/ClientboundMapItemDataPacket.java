@@ -21,11 +21,13 @@ public class ClientboundMapItemDataPacket implements MinecraftPacket {
     private final int mapId;
     private final byte scale;
     private final boolean locked;
-    private final MapIcon[] icons;
+
+    // null leaves the current decorations alone. An empty array clears them.
+    private final @Nullable MapIcon[] icons;
 
     private final @Nullable MapData data;
 
-    public ClientboundMapItemDataPacket(int mapId, byte scale, boolean locked, MapIcon[] icons) {
+    public ClientboundMapItemDataPacket(int mapId, byte scale, boolean locked, @Nullable MapIcon[] icons) {
         this(mapId, scale, locked, icons, null);
     }
 
@@ -33,9 +35,8 @@ public class ClientboundMapItemDataPacket implements MinecraftPacket {
         this.mapId = MinecraftTypes.readVarInt(in);
         this.scale = in.readByte();
         this.locked = in.readBoolean();
-        boolean hasIcons = in.readBoolean();
-        this.icons = new MapIcon[hasIcons ? MinecraftTypes.readVarInt(in) : 0];
-        if (hasIcons) {
+        this.icons = in.readBoolean() ? new MapIcon[MinecraftTypes.readVarInt(in)] : null;
+        if (this.icons != null) {
             for (int index = 0; index < this.icons.length; index++) {
                 int type = MinecraftTypes.readVarInt(in);
                 int x = in.readByte();
@@ -65,7 +66,7 @@ public class ClientboundMapItemDataPacket implements MinecraftPacket {
         MinecraftTypes.writeVarInt(out, this.mapId);
         out.writeByte(this.scale);
         out.writeBoolean(this.locked);
-        if (this.icons.length != 0) {
+        if (this.icons != null) {
             out.writeBoolean(true);
             MinecraftTypes.writeVarInt(out, this.icons.length);
             for (MapIcon icon : this.icons) {
