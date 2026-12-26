@@ -894,6 +894,14 @@ public class MinecraftTypes {
         buf.writeLong(x << POSITION_X_SIZE | z << POSITION_Y_SIZE | y);
     }
 
+    public static void writeMovementDelta(ByteBuf buf, double delta) {
+        long encoded = Math.round(delta * 4096);
+        if (!Double.isFinite(delta) || encoded < Short.MIN_VALUE || encoded > Short.MAX_VALUE) {
+            throw new IllegalArgumentException("Relative movement out of range: " + delta);
+        }
+        buf.writeShort((int) encoded);
+    }
+
     public static Vector3f readRotation(ByteBuf buf) {
         float x = buf.readFloat();
         float y = buf.readFloat();

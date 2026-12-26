@@ -72,17 +72,17 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
         MinecraftTypes.writeVarInt(out, (this.onGround ? 1 : 0) | this.stepCount << 1);
 
         if (this.stepCount <= 0) {
-            out.writeShort((int) (this.moveX * 4096));
-            out.writeShort((int) (this.moveY * 4096));
-            out.writeShort((int) (this.moveZ * 4096));
+            MinecraftTypes.writeMovementDelta(out, this.moveX);
+            MinecraftTypes.writeMovementDelta(out, this.moveY);
+            MinecraftTypes.writeMovementDelta(out, this.moveZ);
         } else {
             out.writeBoolean(this.startImmediately);
 
             for (DeltaStep step : Objects.requireNonNull(this.steps, "steps must not be null if stepCount is above 0")) {
                 MinecraftTypes.writeVarInt(out, step.ticks());
-                out.writeShort((int) (step.moveX() * 4096));
-                out.writeShort((int) (step.moveY() * 4096));
-                out.writeShort((int) (step.moveZ() * 4096));
+                MinecraftTypes.writeMovementDelta(out, step.moveX());
+                MinecraftTypes.writeMovementDelta(out, step.moveY());
+                MinecraftTypes.writeMovementDelta(out, step.moveZ());
             }
         }
 
