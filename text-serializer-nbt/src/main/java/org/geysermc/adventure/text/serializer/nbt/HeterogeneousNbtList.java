@@ -105,7 +105,7 @@ public final class HeterogeneousNbtList {
     /**
      * Adds the given NBT tag to this heterogeneous NBT list.
      *
-     * <p>This method uses {@link NbtType#byClass(Class)} to get the {@link NbtType} of the given tag. If it was not an NBT tag, an {@link IllegalArgumentException} is thrown.</p>
+     * <p>Booleans are stored as bytes. For other values this method uses {@link NbtType#byClass(Class)} to get the {@link NbtType} of the given tag. If it was not an NBT tag, an {@link IllegalArgumentException} is thrown.</p>
      *
      * @param value the NBT tag to add to this heterogeneous NBT list
      * @throws IllegalArgumentException when the given value was not an NBT tag
@@ -113,7 +113,11 @@ public final class HeterogeneousNbtList {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void add(Object value) {
-        add((NbtType) NbtType.byClass(value.getClass()), value);
+        if (value instanceof Boolean bool) {
+            add(NbtType.BYTE, (byte) (bool ? 1 : 0));
+        } else {
+            add((NbtType) NbtType.byClass(value.getClass()), value);
+        }
     }
 
     /**
