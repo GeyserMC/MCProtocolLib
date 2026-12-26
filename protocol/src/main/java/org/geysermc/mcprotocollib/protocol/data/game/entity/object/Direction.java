@@ -24,6 +24,10 @@ public enum Direction implements ObjectData {
         return HORIZONTAL_VALUES[index % HORIZONTAL_VALUES.length];
     }
 
+    public static Direction from3DDataValue(int id) {
+        return VALUES[Math.abs(id % VALUES.length)];
+    }
+
     public static Direction from(int id) {
         return VALUES[Math.floorMod(id, VALUES.length)];
     }

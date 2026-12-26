@@ -22,7 +22,7 @@ public class ServerboundPlayerActionPacket implements MinecraftPacket {
     public ServerboundPlayerActionPacket(ByteBuf in) {
         this.action = PlayerAction.from(MinecraftTypes.readVarInt(in));
         this.position = MinecraftTypes.readPosition(in);
-        this.face = Direction.VALUES[in.readUnsignedByte()];
+        this.face = Direction.from3DDataValue(in.readUnsignedByte());
         this.sequence = MinecraftTypes.readVarInt(in);
     }
 
