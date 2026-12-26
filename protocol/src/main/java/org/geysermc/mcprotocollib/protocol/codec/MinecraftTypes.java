@@ -1660,14 +1660,9 @@ public class MinecraftTypes {
                 List<DebugPathInfo.Node> nodes = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode, false);
 
                 List<DebugPathInfo.Node> targetNodes = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
-                DebugPathInfo.Node[] openSet = new DebugPathInfo.Node[MinecraftTypes.readVarInt(buf)];
-                for (int i = 0; i < openSet.length; i++) {
-                    openSet[i] = MinecraftTypes.readDebugPathNode(buf);
-                }
-                DebugPathInfo.Node[] closedSet = new DebugPathInfo.Node[MinecraftTypes.readVarInt(buf)];
-                for (int i = 0; i < closedSet.length; i++) {
-                    closedSet[i] = MinecraftTypes.readDebugPathNode(buf);
-                }
+                List<DebugPathInfo.Node> openSet = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
+                List<DebugPathInfo.Node> closedSet = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
+
                 DebugPathInfo.Path.DebugData debugData = new DebugPathInfo.Path.DebugData(targetNodes, openSet, closedSet);
 
                 DebugPathInfo.Path path = new DebugPathInfo.Path(reached, nextNodeIndex, target, nodes, debugData);
@@ -1770,16 +1765,8 @@ public class MinecraftTypes {
                 MinecraftTypes.writePosition(buf, pathInfo.path().target());
                 MinecraftTypes.writeList(buf, pathInfo.path().nodes(), MinecraftTypes::writeDebugPathNode);
                 MinecraftTypes.writeList(buf, pathInfo.path().debugData().targetNodes(), MinecraftTypes::writeDebugPathNode);
-
-                MinecraftTypes.writeVarInt(buf, pathInfo.path().debugData().openSet().length);
-                for (DebugPathInfo.Node node : pathInfo.path().debugData().openSet()) {
-                    MinecraftTypes.writeDebugPathNode(buf, node);
-                }
-
-                MinecraftTypes.writeVarInt(buf, pathInfo.path().debugData().closedSet().length);
-                for (DebugPathInfo.Node node : pathInfo.path().debugData().closedSet()) {
-                    MinecraftTypes.writeDebugPathNode(buf, node);
-                }
+                MinecraftTypes.writeList(buf, pathInfo.path().debugData().openSet(), MinecraftTypes::writeDebugPathNode);
+                MinecraftTypes.writeList(buf, pathInfo.path().debugData().closedSet(), MinecraftTypes::writeDebugPathNode);
 
                 buf.writeFloat(pathInfo.maxNodeDistance());
             }
