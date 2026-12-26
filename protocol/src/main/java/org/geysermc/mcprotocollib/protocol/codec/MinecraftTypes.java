@@ -71,7 +71,6 @@ import org.geysermc.mcprotocollib.protocol.data.game.entity.metadata.SnifferStat
 import org.geysermc.mcprotocollib.protocol.data.game.entity.metadata.VillagerData;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.metadata.WeatheringCopperState;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.object.Direction;
-import org.geysermc.mcprotocollib.protocol.data.game.entity.player.BlockBreakStage;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.GameMode;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.PlayerSpawnInfo;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.ResolvableProfile;
@@ -1313,23 +1312,6 @@ public class MinecraftTypes {
 
     public static void writeEffect(ByteBuf buf, Effect effect) {
         MinecraftTypes.writeVarInt(buf, effect.ordinal());
-    }
-
-    public static BlockBreakStage readBlockBreakStage(ByteBuf buf) {
-        int stage = buf.readUnsignedByte();
-        if (stage >= 0 && stage < 10) {
-            return BlockBreakStage.STAGES[stage];
-        } else {
-            return BlockBreakStage.RESET;
-        }
-    }
-
-    public static void writeBlockBreakStage(ByteBuf buf, BlockBreakStage stage) {
-        if (stage == BlockBreakStage.RESET) {
-            buf.writeByte(255);
-        } else {
-            buf.writeByte(stage.ordinal());
-        }
     }
 
     public static BlockEntityType readBlockEntityType(ByteBuf buf) {
