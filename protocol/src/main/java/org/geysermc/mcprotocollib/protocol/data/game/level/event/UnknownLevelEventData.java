@@ -1,13 +1,8 @@
 package org.geysermc.mcprotocollib.protocol.data.game.level.event;
 
-public final class UnknownLevelEventData implements LevelEventData {
-    private final int data;
+import lombok.Value;
 
-    public UnknownLevelEventData(int data) {
-        this.data = data;
-    }
-
-    public int getData() {
-        return data;
-    }
+@Value
+public class UnknownLevelEventData implements LevelEventData {
+    int data;
 }
