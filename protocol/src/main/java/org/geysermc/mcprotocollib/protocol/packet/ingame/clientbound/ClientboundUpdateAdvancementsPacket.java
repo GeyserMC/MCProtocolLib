@@ -11,6 +11,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.advancement.Advancement;
 import org.geysermc.mcprotocollib.protocol.data.game.advancement.Advancement.DisplayData;
 import org.geysermc.mcprotocollib.protocol.data.game.advancement.Advancement.DisplayData.AdvancementType;
 import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -27,20 +28,24 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
     private final boolean reset;
     private final Advancement[] advancements;
     private final String[] removedAdvancements;
-    private final Map<String, Map<String, Long>> progress;
+    /** A null criterion value means the criterion has not been achieved. */
+    private final Map<String, Map<String, @Nullable Long>> progress;
     private final boolean showAdvancements;
 
-    public Map<String, Long> getProgress(String advancementId) {
+    public Map<String, @Nullable Long> getProgress(String advancementId) {
         return this.progress.get(advancementId);
     }
 
-    public long getAchievedDate(String advancementId, String criterionId) {
-        Map<String, Long> progress = this.getProgress(advancementId);
-        if (progress == null || !progress.containsKey(criterionId)) {
-            return -1;
-        }
+    public @Nullable Long getCriterionDate(String advancementId, String criterionId) {
+        Map<String, @Nullable Long> progress = this.getProgress(advancementId);
+        return progress == null ? null : progress.get(criterionId);
+    }
 
-        return progress.get(criterionId);
+    /** @deprecated Use {@link #getCriterionDate} to distinguish missing dates from -1 ms. */
+    @Deprecated
+    public long getAchievedDate(String advancementId, String criterionId) {
+        Long date = this.getCriterionDate(advancementId, criterionId);
+        return date == null ? -1 : date;
     }
 
     public ClientboundUpdateAdvancementsPacket(ByteBuf in) {
@@ -85,11 +90,11 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
         for (int i = 0; i < progressCount; i++) {
             String advancementId = MinecraftTypes.readString(in);
 
-            Map<String, Long> advancementProgress = new HashMap<>();
+            Map<String, @Nullable Long> advancementProgress = new HashMap<>();
             int criterionCount = MinecraftTypes.readVarInt(in);
             for (int j = 0; j < criterionCount; j++) {
                 String criterionId = MinecraftTypes.readString(in);
-                long achievedDate = in.readBoolean() ? in.readLong() : -1;
+                Long achievedDate = MinecraftTypes.readNullable(in, ByteBuf::readLong);
                 advancementProgress.put(criterionId, achievedDate);
             }
 
@@ -152,18 +157,13 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
         }
 
         MinecraftTypes.writeVarInt(out, this.progress.size());
-        for (Map.Entry<String, Map<String, Long>> advancement : this.progress.entrySet()) {
+        for (Map.Entry<String, Map<String, @Nullable Long>> advancement : this.progress.entrySet()) {
             MinecraftTypes.writeString(out, advancement.getKey());
-            Map<String, Long> advancementProgress = advancement.getValue();
+            Map<String, @Nullable Long> advancementProgress = advancement.getValue();
             MinecraftTypes.writeVarInt(out, advancementProgress.size());
-            for (Map.Entry<String, Long> criterion : advancementProgress.entrySet()) {
+            for (Map.Entry<String, @Nullable Long> criterion : advancementProgress.entrySet()) {
                 MinecraftTypes.writeString(out, criterion.getKey());
-                if (criterion.getValue() != -1) {
-                    out.writeBoolean(true);
-                    out.writeLong(criterion.getValue());
-                } else {
-                    out.writeBoolean(false);
-                }
+                MinecraftTypes.writeNullable(out, criterion.getValue(), ByteBuf::writeLong);
             }
         }
 
