@@ -43,6 +43,18 @@ public class NetworkServer extends AbstractServer {
     }
 
     @Override
+    public SocketAddress getBindAddress() {
+        Channel channel = this.channel;
+        if (channel != null) {
+            SocketAddress address = channel.localAddress();
+            if (address != null) {
+                return address;
+            }
+        }
+        return super.getBindAddress();
+    }
+
+    @Override
     public boolean isListening() {
         return this.channel != null && this.channel.isOpen();
     }
