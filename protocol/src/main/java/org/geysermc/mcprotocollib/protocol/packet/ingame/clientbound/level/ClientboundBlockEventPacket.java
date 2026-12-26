@@ -88,8 +88,10 @@ public class ClientboundBlockEventPacket implements MinecraftPacket {
                 this.type = BellValueType.from(rawType - 1);
                 this.value = new BellValue(Direction.from(Math.abs(rawValue % 6)));
             } else if (this.blockId == DECORATED_POT) {
-                this.type = DecoratedPotValueType.from(rawType - 1);
-                this.value = new DecoratedPotValue(WobbleStyle.from(Math.abs(rawValue % 2)));
+                if (rawType == 1 && rawValue < WobbleStyle.values().length) {
+                    this.type = DecoratedPotValueType.WOBBLE_STYLE;
+                    this.value = new DecoratedPotValue(WobbleStyle.from(rawValue));
+                }
             } else {
                 this.type = GenericBlockValueType.from(rawType);
                 this.value = new GenericBlockValue(rawValue);
