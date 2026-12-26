@@ -21,7 +21,7 @@ import org.cloudburstmc.nbt.NbtMap;
  *     <li>The serializer implements {@link DataComponentValue} to deserialize {@code "show_item"} hover events. The implementation can be found at {@link NbtDataComponentValue}. It is a simple implementation,
  *     only holding the raw value of the data component, serialized to NBT, represented as an {@link Object}. Note that the serializer uses {@link DataComponentValue#removed()} to represent removed data components.
  *     The serializer can only ever serialize {@code "show_item"} hover events with {@link NbtDataComponentValue} {@link DataComponentValue}s, it will throw {@link IllegalArgumentException} for other implementations.</li>
- *     <li>The serializer does not implement the deserializing and serializing of payloads of {@code "custom"} click events. It will silently drop any that are found.</li>
+ *     <li>The serializer represents optional {@code "custom"} click payloads as SNBT in a {@link BinaryTagHolder}.</li>
  * </ul>
  *
  * @see NbtDialog

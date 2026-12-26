@@ -1,11 +1,18 @@
 package org.geysermc.adventure.text.serializer.nbt;
 
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.nbt.BinaryTagIO;
+import net.kyori.adventure.nbt.CompoundBinaryTag;
+import net.kyori.adventure.nbt.TagStringIO;
 import net.kyori.adventure.nbt.api.BinaryTagHolder;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
+import org.cloudburstmc.nbt.NbtUtils;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Optional;
 
 final class ClickEventSerializerImpl {
@@ -30,8 +37,10 @@ final class ClickEventSerializerImpl {
                 }
                 throw new IllegalArgumentException("Expected \"dialog\" of \"show_dialog\" click event to be a string reference or compound tag, got: " + tag.getClass());
             }
-            // Note: not decoding payload!
-            case ClickEvent.Action.Custom ignored -> ClickEvent.custom(Key.key(map.getString("id")));
+            case ClickEvent.Action.Custom ignored -> {
+                Key id = Key.key(map.getString("id"));
+                yield map.containsKey("payload") ? ClickEvent.custom(id, deserializePayload(map.get("payload"))) : ClickEvent.custom(id);
+            }
         };
     }
 
@@ -62,10 +71,41 @@ final class ClickEventSerializerImpl {
                 ClickEvent.Payload.Custom customPayload = (ClickEvent.Payload.Custom) payload;
                 builder.putString("id", customPayload.key().asString());
 
-                // Note: not encoding payload!
+                if (customPayload.nbt() != null) {
+                    builder.put("payload", serializePayload(customPayload.nbt()));
+                }
                 yield builder.build();
             }
         };
+    }
+
+    // Wrap the value for Adventure's compound-root binary IO. The payload itself can be any tag.
+    private static BinaryTagHolder deserializePayload(Object payload) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try {
+            try (var writer = NbtUtils.createWriter(bytes)) {
+                NbtMapBuilder wrapper = NbtMap.builder();
+                wrapper.put("payload", payload);
+                writer.writeTag(wrapper.build());
+            }
+            CompoundBinaryTag root = BinaryTagIO.reader().read(new ByteArrayInputStream(bytes.toByteArray()));
+            return BinaryTagHolder.binaryTagHolder(TagStringIO.tagStringIO().asString(root.get("payload")));
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Unable to read custom click payload", e);
+        }
+    }
+
+    private static Object serializePayload(BinaryTagHolder payload) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try {
+            CompoundBinaryTag root = CompoundBinaryTag.builder().put("payload", TagStringIO.tagStringIO().asTag(payload.string())).build();
+            BinaryTagIO.writer().write(root, bytes);
+            try (var reader = NbtUtils.createReader(new ByteArrayInputStream(bytes.toByteArray()))) {
+                return ((NbtMap) reader.readTag()).get("payload");
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Invalid custom click payload", e);
+        }
     }
 
     private static String asText(ClickEvent.Payload payload) {
