@@ -1316,20 +1316,11 @@ public class MinecraftTypes {
     }
 
     public static BlockBreakStage readBlockBreakStage(ByteBuf buf) {
-        int stage = buf.readUnsignedByte();
-        if (stage >= 0 && stage < 10) {
-            return BlockBreakStage.STAGES[stage];
-        } else {
-            return BlockBreakStage.RESET;
-        }
+        return BlockBreakStage.fromProgress(buf.readUnsignedByte());
     }
 
     public static void writeBlockBreakStage(ByteBuf buf, BlockBreakStage stage) {
-        if (stage == BlockBreakStage.RESET) {
-            buf.writeByte(255);
-        } else {
-            buf.writeByte(stage.ordinal());
-        }
+        buf.writeByte(stage.getProgress());
     }
 
     public static BlockEntityType readBlockEntityType(ByteBuf buf) {

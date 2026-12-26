@@ -18,6 +18,14 @@ public enum BlockBreakStage {
      */
     public static final BlockBreakStage[] STAGES;
 
+    public static BlockBreakStage fromProgress(int progress) {
+        return progress >= 0 && progress < STAGES.length ? STAGES[progress] : RESET;
+    }
+
+    public int getProgress() {
+        return this == RESET ? 255 : this.ordinal();
+    }
+
     static {
         BlockBreakStage[] allValues = values();
         STAGES = new BlockBreakStage[allValues.length - 1];
