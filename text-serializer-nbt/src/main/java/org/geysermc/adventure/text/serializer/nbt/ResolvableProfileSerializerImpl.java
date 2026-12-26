@@ -7,6 +7,7 @@ import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.cloudburstmc.nbt.NbtType;
 
+import java.util.ArrayList;
 import java.util.List;
 
 final class ResolvableProfileSerializerImpl {
@@ -18,6 +19,9 @@ final class ResolvableProfileSerializerImpl {
                 PlayerHeadObjectContents.Builder builder = ObjectContents.playerHead();
                 map.listenForString("name", builder::name);
                 map.listenForIntArray("id", array -> builder.id(NbtUtil.deserializeUUID(array)));
+                for (String field : List.of("cape", "elytra", "model")) {
+                    map.listenForString(field, value -> builder.profileProperty(new NbtSkinPatchProperty(field, value)));
+                }
                 map.listenForString("texture", texture -> builder.texture(Key.key(texture)));
 
                 map.listenForList("properties", NbtType.COMPOUND, properties -> properties.stream().map(ResolvableProfileSerializerImpl::deserializeProfileProperty).forEach(builder::profileProperty));
@@ -33,7 +37,14 @@ final class ResolvableProfileSerializerImpl {
         NbtUtil.checkNonNull(profile.id(), uuid -> builder.putIntArray("id", NbtUtil.serializeUUID(uuid)));
         NbtUtil.checkNonNull(profile.texture(), texture -> builder.putString("texture", texture.asString()));
 
-        List<NbtMap> properties = profile.profileProperties().stream().map(ResolvableProfileSerializerImpl::serializeProfileProperty).toList();
+        List<NbtMap> properties = new ArrayList<>();
+        for (PlayerHeadObjectContents.ProfileProperty property : profile.profileProperties()) {
+            if (property instanceof NbtSkinPatchProperty patch) {
+                builder.putString(patch.name(), patch.value());
+            } else {
+                properties.add(serializeProfileProperty(property));
+            }
+        }
         if (!properties.isEmpty()) {
             builder.putList("properties", NbtType.COMPOUND, properties);
         }
