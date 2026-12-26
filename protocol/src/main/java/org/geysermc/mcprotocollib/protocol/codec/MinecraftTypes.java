@@ -1965,7 +1965,7 @@ public class MinecraftTypes {
         MinecraftTypes.writeList(buf, profile.getProperties(), MinecraftTypes::writeProperty);
     }
 
-    public static GameProfile readDynamicGameProfile(ByteBuf buf) {
+    public static GameProfile readPartialGameProfile(ByteBuf buf) {
         String name = MinecraftTypes.readNullable(buf, MinecraftTypes::readString);
         UUID id = MinecraftTypes.readNullable(buf, MinecraftTypes::readUUID);
         GameProfile profile = new GameProfile(id, name);
@@ -1976,7 +1976,7 @@ public class MinecraftTypes {
         return profile;
     }
 
-    public static void writeDynamicGameProfile(ByteBuf buf, GameProfile profile) {
+    public static void writePartialGameProfile(ByteBuf buf, GameProfile profile) {
         MinecraftTypes.writeNullable(buf, profile.getName(), MinecraftTypes::writeString);
         MinecraftTypes.writeNullable(buf, profile.getId(), MinecraftTypes::writeUUID);
 
@@ -2019,14 +2019,14 @@ public class MinecraftTypes {
 
     public static ResolvableProfile readResolvableProfile(ByteBuf buf) {
         boolean partial = !buf.readBoolean();
-        GameProfile profile = partial ? MinecraftTypes.readDynamicGameProfile(buf) : MinecraftTypes.readStaticGameProfile(buf);
+        GameProfile profile = partial ? MinecraftTypes.readPartialGameProfile(buf) : MinecraftTypes.readStaticGameProfile(buf);
         Key body = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         Key cape = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         Key elytra = MinecraftTypes.readNullable(buf, MinecraftTypes::readResourceLocation);
         TextureModel model = MinecraftTypes.readNullable(buf, in -> {
             return in.readBoolean() ? TextureModel.SLIM : TextureModel.WIDE;
         });
-        return new ResolvableProfile(profile, body, cape, elytra, model, partial);
+        return ResolvableProfile.of(profile, body, cape, elytra, model, partial);
     }
 
     public static void writeResolvableProfile(ByteBuf buf, ResolvableProfile profile) {
@@ -2034,7 +2034,7 @@ public class MinecraftTypes {
         if (!profile.isPartial()) {
             MinecraftTypes.writeStaticGameProfile(buf, profile.getProfile());
         } else {
-            MinecraftTypes.writeDynamicGameProfile(buf, profile.getProfile());
+            MinecraftTypes.writePartialGameProfile(buf, profile.getProfile());
         }
 
         MinecraftTypes.writeNullable(buf, profile.getBody(), MinecraftTypes::writeResourceLocation);

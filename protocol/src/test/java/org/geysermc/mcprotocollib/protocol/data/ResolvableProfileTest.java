@@ -27,11 +27,11 @@ class ResolvableProfileTest {
                 ByteBuf input = Unpooled.buffer();
                 ByteBuf output = Unpooled.buffer();
                 try {
-                    MinecraftTypes.writeResolvableProfile(input, new ResolvableProfile(profile, null, null, null, null, true));
+                    MinecraftTypes.writeResolvableProfile(input, ResolvableProfile.of(profile, null, null, null, null, true));
                     assertFalse(input.getBoolean(0));
                     ResolvableProfile decoded = MinecraftTypes.readResolvableProfile(input.duplicate());
                     assertTrue(decoded.isPartial());
-                    assertEquals(!hasProperties && (profile.getId() == null ^ profile.getName() == null), decoded.isDynamic());
+                    assertEquals(!hasProperties && (profile.getId() == null ^ profile.getName() == null), decoded instanceof ResolvableProfile.Dynamic);
                     MinecraftTypes.writeResolvableProfile(output, decoded);
                     assertEquals(input, output);
                 } finally {
@@ -44,32 +44,32 @@ class ResolvableProfileTest {
 
     @Test
     void dynamicProfilesCompareTheIdentifierAndSkinPatch() {
-        ResolvableProfile named = new ResolvableProfile(new GameProfile((UUID) null, "Player"));
-        ResolvableProfile same = new ResolvableProfile(new GameProfile((UUID) null, "Player"));
-        assertTrue(named.isDynamic());
+        ResolvableProfile named = ResolvableProfile.of(new GameProfile((UUID) null, "Player"));
+        ResolvableProfile same = ResolvableProfile.of(new GameProfile((UUID) null, "Player"));
+        assertInstanceOf(ResolvableProfile.Dynamic.class, named);
         assertEquals(named, same);
         assertEquals(named.hashCode(), same.hashCode());
-        assertNotEquals(named, new ResolvableProfile(new GameProfile((UUID) null, "Other")));
-        assertNotEquals(named, named.withCape(Key.key("minecraft:cape")));
+        assertNotEquals(named, ResolvableProfile.of(new GameProfile((UUID) null, "Other")));
+        assertNotEquals(named, ResolvableProfile.of(named.getProfile(), null, Key.key("minecraft:cape"), null, null, true));
 
         UUID id = UUID.randomUUID();
-        ResolvableProfile byId = new ResolvableProfile(new GameProfile(id, null));
-        assertEquals(byId, new ResolvableProfile(new GameProfile(id, null)));
+        ResolvableProfile byId = ResolvableProfile.of(new GameProfile(id, null));
+        assertEquals(byId, ResolvableProfile.of(new GameProfile(id, null)));
         assertNotEquals(byId, named);
-        assertNotEquals(byId, new ResolvableProfile(new GameProfile(UUID.randomUUID(), null)));
+        assertNotEquals(byId, ResolvableProfile.of(new GameProfile(UUID.randomUUID(), null)));
     }
 
     @Test
     void partialProfilesWithPropertiesAreStatic() {
         GameProfile profile = new GameProfile((UUID) null, "Player");
         profile.setProperties(List.of(new Property("textures", "one")));
-        ResolvableProfile first = new ResolvableProfile(profile);
-        assertFalse(first.isDynamic());
-        assertNotEquals(first, new ResolvableProfile(new GameProfile((UUID) null, "Player")));
+        ResolvableProfile first = ResolvableProfile.of(profile);
+        assertInstanceOf(ResolvableProfile.Static.class, first);
+        assertNotEquals(first, ResolvableProfile.of(new GameProfile((UUID) null, "Player")));
 
         GameProfile other = new GameProfile((UUID) null, "Player");
         other.setProperties(List.of(new Property("textures", "two")));
-        assertNotEquals(first, new ResolvableProfile(other));
+        assertNotEquals(first, ResolvableProfile.of(other));
     }
 
     @Test
@@ -83,16 +83,16 @@ class ResolvableProfileTest {
         first.setProperties(List.of(a, other, b));
         second.setProperties(List.of(other, new Property("textures", "one", "signature"), b));
 
-        ResolvableProfile profile = new ResolvableProfile(first);
-        ResolvableProfile reordered = new ResolvableProfile(second);
+        ResolvableProfile profile = ResolvableProfile.of(first);
+        ResolvableProfile reordered = ResolvableProfile.of(second);
         assertEquals(profile, reordered);
         assertEquals(profile.hashCode(), reordered.hashCode());
-        assertNotEquals(profile, reordered.withPartial(true));
-        assertNotEquals(profile, reordered.withBody(Key.key("minecraft:skin")));
+        assertNotEquals(profile, ResolvableProfile.of(second, null, null, null, null, true));
+        assertNotEquals(profile, ResolvableProfile.of(second, Key.key("minecraft:skin"), null, null, null, false));
 
         second.setProperties(List.of(b, other, a));
-        assertNotEquals(profile, new ResolvableProfile(second));
+        assertNotEquals(profile, ResolvableProfile.of(second));
         second.setProperties(List.of(new Property("textures", "one"), other, b));
-        assertNotEquals(profile, new ResolvableProfile(second));
+        assertNotEquals(profile, ResolvableProfile.of(second));
     }
 }
