@@ -2,6 +2,7 @@ package org.geysermc.mcprotocollib.auth;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import lombok.EqualsAndHashCode;
 import org.geysermc.mcprotocollib.auth.texture.Texture;
 import org.geysermc.mcprotocollib.auth.texture.TextureType;
 import org.geysermc.mcprotocollib.auth.util.TextureUrlChecker;
@@ -268,6 +269,7 @@ public class GameProfile {
     /**
      * A property belonging to a profile.
      */
+    @EqualsAndHashCode
     public static class Property {
         private final String name;
         private final String value;
