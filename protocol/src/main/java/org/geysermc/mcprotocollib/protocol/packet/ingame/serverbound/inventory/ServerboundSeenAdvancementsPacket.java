@@ -46,7 +46,7 @@ public class ServerboundSeenAdvancementsPacket implements MinecraftPacket {
         this.action = AdvancementTabAction.from(MinecraftTypes.readVarInt(in));
         this.tabId = switch (this.action) {
             case CLOSED_SCREEN -> null;
-            case OPENED_TAB -> MinecraftTypes.readString(in);
+            case OPENED_TAB -> MinecraftTypes.readResourceLocation(in).asString();
         };
     }
 

@@ -48,8 +48,8 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
 
         this.advancements = new Advancement[MinecraftTypes.readVarInt(in)];
         for (int i = 0; i < this.advancements.length; i++) {
-            String id = MinecraftTypes.readString(in);
-            String parentId = MinecraftTypes.readNullable(in, MinecraftTypes::readString);
+            String id = MinecraftTypes.readResourceLocation(in).asString();
+            String parentId = MinecraftTypes.readNullable(in, buf -> MinecraftTypes.readResourceLocation(buf).asString());
             DisplayData displayData = MinecraftTypes.readNullable(in, buf -> {
                 Component title = MinecraftTypes.readComponent(buf);
                 Component description = MinecraftTypes.readComponent(buf);
@@ -77,13 +77,13 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
 
         this.removedAdvancements = new String[MinecraftTypes.readVarInt(in)];
         for (int i = 0; i < this.removedAdvancements.length; i++) {
-            this.removedAdvancements[i] = MinecraftTypes.readString(in);
+            this.removedAdvancements[i] = MinecraftTypes.readResourceLocation(in).asString();
         }
 
         this.progress = new HashMap<>();
         int progressCount = MinecraftTypes.readVarInt(in);
         for (int i = 0; i < progressCount; i++) {
-            String advancementId = MinecraftTypes.readString(in);
+            String advancementId = MinecraftTypes.readResourceLocation(in).asString();
 
             Map<String, Long> advancementProgress = new HashMap<>();
             int criterionCount = MinecraftTypes.readVarInt(in);

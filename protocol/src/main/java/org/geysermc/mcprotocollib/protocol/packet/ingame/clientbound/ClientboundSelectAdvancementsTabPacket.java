@@ -15,7 +15,7 @@ public class ClientboundSelectAdvancementsTabPacket implements MinecraftPacket {
     private final @Nullable String tabId;
 
     public ClientboundSelectAdvancementsTabPacket(ByteBuf in) {
-        this.tabId = MinecraftTypes.readNullable(in, MinecraftTypes::readString);
+        this.tabId = MinecraftTypes.readNullable(in, buf -> MinecraftTypes.readResourceLocation(buf).asString());
     }
 
     @Override
