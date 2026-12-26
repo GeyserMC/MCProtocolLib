@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.With;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
@@ -26,15 +27,15 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
 
     private final boolean reset;
     private final Advancement[] advancements;
-    private final String[] removedAdvancements;
-    private final Map<String, Map<String, Long>> progress;
+    private final Key[] removedAdvancements;
+    private final Map<Key, Map<String, Long>> progress;
     private final boolean showAdvancements;
 
-    public Map<String, Long> getProgress(String advancementId) {
+    public Map<String, Long> getProgress(Key advancementId) {
         return this.progress.get(advancementId);
     }
 
-    public long getAchievedDate(String advancementId, String criterionId) {
+    public long getAchievedDate(Key advancementId, String criterionId) {
         Map<String, Long> progress = this.getProgress(advancementId);
         if (progress == null || !progress.containsKey(criterionId)) {
             return -1;
@@ -48,8 +49,8 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
 
         this.advancements = new Advancement[MinecraftTypes.readVarInt(in)];
         for (int i = 0; i < this.advancements.length; i++) {
-            String id = MinecraftTypes.readString(in);
-            String parentId = MinecraftTypes.readNullable(in, MinecraftTypes::readString);
+            Key id = MinecraftTypes.readResourceLocation(in);
+            Key parentId = MinecraftTypes.readNullable(in, MinecraftTypes::readResourceLocation);
             DisplayData displayData = MinecraftTypes.readNullable(in, buf -> {
                 Component title = MinecraftTypes.readComponent(buf);
                 Component description = MinecraftTypes.readComponent(buf);
@@ -61,7 +62,7 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
                 boolean showToast = (flags & FLAG_SHOW_TOAST) != 0;
                 boolean hidden = (flags & FLAG_HIDDEN) != 0;
 
-                String backgroundTexture = hasBackgroundTexture ? MinecraftTypes.readString(buf) : null;
+                Key backgroundTexture = hasBackgroundTexture ? MinecraftTypes.readResourceLocation(buf) : null;
 
                 return new DisplayData(title, description, icon, advancementType, showToast, hidden, backgroundTexture);
             });
@@ -75,15 +76,15 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
             this.advancements[i] = new Advancement(id, requirements, parentId, displayData, sendTelemetryEvent, posX, posY);
         }
 
-        this.removedAdvancements = new String[MinecraftTypes.readVarInt(in)];
+        this.removedAdvancements = new Key[MinecraftTypes.readVarInt(in)];
         for (int i = 0; i < this.removedAdvancements.length; i++) {
-            this.removedAdvancements[i] = MinecraftTypes.readString(in);
+            this.removedAdvancements[i] = MinecraftTypes.readResourceLocation(in);
         }
 
         this.progress = new HashMap<>();
         int progressCount = MinecraftTypes.readVarInt(in);
         for (int i = 0; i < progressCount; i++) {
-            String advancementId = MinecraftTypes.readString(in);
+            Key advancementId = MinecraftTypes.readResourceLocation(in);
 
             Map<String, Long> advancementProgress = new HashMap<>();
             int criterionCount = MinecraftTypes.readVarInt(in);
@@ -105,10 +106,10 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
 
         MinecraftTypes.writeVarInt(out, this.advancements.length);
         for (Advancement advancement : this.advancements) {
-            MinecraftTypes.writeString(out, advancement.getId());
+            MinecraftTypes.writeResourceLocation(out, advancement.getId());
             if (advancement.getParentId() != null) {
                 out.writeBoolean(true);
-                MinecraftTypes.writeString(out, advancement.getParentId());
+                MinecraftTypes.writeResourceLocation(out, advancement.getParentId());
             } else {
                 out.writeBoolean(false);
             }
@@ -135,7 +136,7 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
                 buf.writeInt(flags);
 
                 if (data.getBackgroundTexture() != null) {
-                    MinecraftTypes.writeString(buf, data.getBackgroundTexture());
+                    MinecraftTypes.writeResourceLocation(buf, data.getBackgroundTexture());
                 }
             });
 
@@ -147,13 +148,13 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
         }
 
         MinecraftTypes.writeVarInt(out, this.removedAdvancements.length);
-        for (String id : this.removedAdvancements) {
-            MinecraftTypes.writeString(out, id);
+        for (Key id : this.removedAdvancements) {
+            MinecraftTypes.writeResourceLocation(out, id);
         }
 
         MinecraftTypes.writeVarInt(out, this.progress.size());
-        for (Map.Entry<String, Map<String, Long>> advancement : this.progress.entrySet()) {
-            MinecraftTypes.writeString(out, advancement.getKey());
+        for (Map.Entry<Key, Map<String, Long>> advancement : this.progress.entrySet()) {
+            MinecraftTypes.writeResourceLocation(out, advancement.getKey());
             Map<String, Long> advancementProgress = advancement.getValue();
             MinecraftTypes.writeVarInt(out, advancementProgress.size());
             for (Map.Entry<String, Long> criterion : advancementProgress.entrySet()) {
