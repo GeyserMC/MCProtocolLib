@@ -59,6 +59,20 @@ public class ChunkTest {
     }
 
     @Test
+    public void testAddingStateToCopiedPalette() {
+        DataPalette original = DataPalette.createForBlockState(0, BLOCK_STATE_REGISTRY_SIZE);
+        // Fill the list palette and add one more state to force a resize to a map palette.
+        for (int x = 0; x < 16; x++) {
+            original.set(x, 0, 0, x + 1);
+        }
+
+        DataPalette copy = new DataPalette(original);
+        copy.set(0, 0, 0, 42);
+        assertEquals(42, copy.get(0, 0, 0));
+        assertEquals(1, original.get(0, 0, 0));
+    }
+
+    @Test
     public void testDeepCopy() {
         for (ChunkSection section : chunkSectionsToTest) {
             ChunkSection copy = new ChunkSection(section);
