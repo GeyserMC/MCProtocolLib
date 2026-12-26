@@ -41,13 +41,6 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
         return progress == null ? null : progress.get(criterionId);
     }
 
-    /** @deprecated Use {@link #getCriterionDate} to distinguish missing dates from -1 ms. */
-    @Deprecated
-    public long getAchievedDate(String advancementId, String criterionId) {
-        Long date = this.getCriterionDate(advancementId, criterionId);
-        return date == null ? -1 : date;
-    }
-
     public ClientboundUpdateAdvancementsPacket(ByteBuf in) {
         this.reset = in.readBoolean();
 
