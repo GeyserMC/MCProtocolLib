@@ -35,7 +35,7 @@ public class ClientboundGameEventPacket implements MinecraftPacket {
         } else if (this.notification == GameEvent.DEMO_EVENT) {
             this.value = DemoMessageValue.from((int) value);
         } else if (this.notification == GameEvent.WIN_GAME) {
-            this.value = EnterCreditsValue.from((int) value);
+            this.value = EnterCreditsValue.FIRST_TIME;
         } else if (this.notification == GameEvent.IMMEDIATE_RESPAWN) {
             this.value = RespawnScreenValue.from((int) value);
         } else if (this.notification == GameEvent.LIMITED_CRAFTING) {
@@ -54,7 +54,9 @@ public class ClientboundGameEventPacket implements MinecraftPacket {
         out.writeByte(this.notification.ordinal());
         float value = 0;
         // TODO: Handle this in MinecraftTypes
-        if (this.value instanceof DemoMessageValue) {
+        if (this.notification == GameEvent.WIN_GAME) {
+            value = 0;
+        } else if (this.value instanceof DemoMessageValue) {
             value = ((DemoMessageValue) this.value).getId();
         } else if (this.value instanceof Enum<?>) {
             value = ((Enum<?>) this.value).ordinal();
