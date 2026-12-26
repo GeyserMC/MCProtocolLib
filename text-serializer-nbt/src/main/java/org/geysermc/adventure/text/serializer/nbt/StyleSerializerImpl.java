@@ -24,11 +24,11 @@ final class StyleSerializerImpl {
                 builder.shadowColor(NbtUtil.deserializeARGB(shadowColor));
             }
 
-            map.listenForBoolean("bold", bold -> builder.decoration(TextDecoration.BOLD, bold));
-            map.listenForBoolean("italic", bold -> builder.decoration(TextDecoration.ITALIC, bold));
-            map.listenForBoolean("underlined", bold -> builder.decoration(TextDecoration.UNDERLINED, bold));
-            map.listenForBoolean("strikethrough", bold -> builder.decoration(TextDecoration.STRIKETHROUGH, bold));
-            map.listenForBoolean("obfuscated", bold -> builder.decoration(TextDecoration.OBFUSCATED, bold));
+            for (TextDecoration decoration : TextDecoration.values()) {
+                if (map.get(decoration.toString()) instanceof Number value) {
+                    builder.decoration(decoration, value.doubleValue() != 0);
+                }
+            }
 
             map.listenForCompound("click_event", clickEvent -> builder.clickEvent(ClickEventSerializerImpl.deserialize(clickEvent)));
             map.listenForCompound("hover_event", hoverEvent -> builder.hoverEvent(HoverEventSerializerImpl.deserialize(hoverEvent, componentSerializer)));
