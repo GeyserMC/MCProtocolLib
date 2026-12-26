@@ -1300,11 +1300,11 @@ public class MinecraftTypes {
     }
 
     public static ModifierOperation readModifierOperation(ByteBuf buf) {
-        return ModifierOperation.from(buf.readByte());
+        return ModifierOperation.from(MinecraftTypes.readVarInt(buf));
     }
 
     public static void writeModifierOperation(ByteBuf buf, ModifierOperation operation) {
-        buf.writeByte(operation.ordinal());
+        MinecraftTypes.writeVarInt(buf, operation.ordinal());
     }
 
     public static Effect readEffect(ByteBuf buf) {
