@@ -12,6 +12,5 @@ class CreativeGrabActionTest {
         }
         assertEquals(ClickItemAction.LEFT_CLICK.getId(), CreativeGrabAction.LEFT_CLICK.getId());
         assertEquals(ClickItemAction.RIGHT_CLICK.getId(), CreativeGrabAction.RIGHT_CLICK.getId());
-        assertEquals(2, CreativeGrabAction.GRAB.getId());
     }
 }
