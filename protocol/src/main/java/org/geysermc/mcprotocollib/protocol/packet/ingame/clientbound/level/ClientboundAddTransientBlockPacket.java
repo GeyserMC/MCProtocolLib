@@ -25,4 +25,9 @@ public class ClientboundAddTransientBlockPacket implements MinecraftPacket {
         MinecraftTypes.writePosition(out, position);
         MinecraftTypes.writeVarInt(out, block);
     }
+
+    @Override
+    public boolean shouldRunOnGameThread() {
+        return true;
+    }
 }
