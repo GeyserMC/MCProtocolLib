@@ -10,6 +10,8 @@ import org.geysermc.mcprotocollib.protocol.data.status.handler.ServerInfoHandler
 import org.geysermc.mcprotocollib.protocol.data.status.handler.ServerPingTimeHandler;
 import org.jspecify.annotations.Nullable;
 
+import java.util.UUID;
+
 /**
  * Class containing various constants for Minecraft sessions.
  */
@@ -72,6 +74,11 @@ public final class MinecraftConstants {
     public static final Flag<Integer> CLIENT_PORT = new Flag<>("client-port", Integer.class);
 
     // Server Key Constants
+
+    /**
+     * Login session ID shared by connections to the same server until it becomes empty.
+     */
+    public static final Flag<UUID> SERVER_SESSION_ID = new Flag<>("server-session-id", UUID.class);
 
     /**
      * Session flag for determining whether to encrypt the connection. Server only.
