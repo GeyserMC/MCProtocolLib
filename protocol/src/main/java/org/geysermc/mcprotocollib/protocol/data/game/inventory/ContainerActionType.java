@@ -28,7 +28,7 @@ public enum ContainerActionType {
     DROP_ITEM {
         @Override
         public ContainerAction actionFrom(int param, int slot) {
-            return DropItemAction.from(param + (slot != -999 ? 2 : 0));
+            return DropItemAction.from(param + (slot == -999 ? 2 : 0));
         }
     },
     SPREAD_ITEM {
