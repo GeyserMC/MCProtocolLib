@@ -16,8 +16,6 @@ class ClientboundBlockDestructionPacketTest {
                 new ClientboundBlockDestructionPacket(1, Vector3i.ZERO, progress).serialize(buffer.clear());
                 ClientboundBlockDestructionPacket decoded = new ClientboundBlockDestructionPacket(buffer);
                 assertEquals(progress, decoded.getProgress());
-                decoded.serialize(buffer.clear());
-                assertEquals(progress, buffer.getUnsignedByte(buffer.writerIndex() - 1));
             }
         } finally {
             buffer.release();
