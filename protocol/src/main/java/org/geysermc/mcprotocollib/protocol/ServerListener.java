@@ -341,7 +341,8 @@ public class ServerListener extends SessionAdapter {
             pendingCompression = new CompressionConfig(threshold, new ZlibCompression(), true);
         }
 
-        session.send(new ClientboundLoginFinishedPacket(profile, UUID.randomUUID(),
+        UUID sessionId = session.getFlagSupplied(MinecraftConstants.SERVER_SESSION_ID, UUID::randomUUID);
+        session.send(new ClientboundLoginFinishedPacket(profile, sessionId,
             ConnectionOptionsPacket.create(sessionKeys != null, threshold >= 0)));
     }
 

@@ -11,6 +11,7 @@ import org.geysermc.mcprotocollib.network.event.server.ServerEvent;
 import org.geysermc.mcprotocollib.network.event.server.ServerListener;
 import org.geysermc.mcprotocollib.network.event.server.SessionAddedEvent;
 import org.geysermc.mcprotocollib.network.event.server.SessionRemovedEvent;
+import org.geysermc.mcprotocollib.protocol.MinecraftConstants;
 import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
 import org.jspecify.annotations.Nullable;
 
@@ -20,6 +21,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public abstract class AbstractServer implements Server {
@@ -27,6 +29,7 @@ public abstract class AbstractServer implements Server {
     private final Supplier<? extends MinecraftProtocol> protocolSupplier;
 
     private final List<Session> sessions = new ArrayList<>();
+    private @Nullable UUID sessionId;
 
     private final Map<String, Object> flags = new HashMap<>();
     private final List<ServerListener> listeners = new ArrayList<>();
@@ -102,16 +105,29 @@ public abstract class AbstractServer implements Server {
 
     @Override
     public List<Session> getSessions() {
-        return new ArrayList<>(this.sessions);
+        synchronized (this.sessions) {
+            return new ArrayList<>(this.sessions);
+        }
     }
 
     public void addSession(Session session) {
-        this.sessions.add(session);
+        synchronized (this.sessions) {
+            if (this.sessionId == null) {
+                this.sessionId = UUID.randomUUID();
+            }
+            session.setFlag(MinecraftConstants.SERVER_SESSION_ID, this.sessionId);
+            this.sessions.add(session);
+        }
         this.callEvent(new SessionAddedEvent(this, session));
     }
 
     public void removeSession(Session session) {
-        this.sessions.remove(session);
+        synchronized (this.sessions) {
+            this.sessions.remove(session);
+            if (this.sessions.isEmpty()) {
+                this.sessionId = null;
+            }
+        }
         if (session.isConnected()) {
             session.disconnect(Component.translatable("disconnect.endOfStream"));
         }
