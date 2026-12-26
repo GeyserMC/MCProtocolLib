@@ -10,6 +10,8 @@ import org.geysermc.mcprotocollib.auth.texture.TextureModel;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Data
 @With
@@ -23,8 +25,14 @@ public class ResolvableProfile {
     private final boolean partial;
 
     @EqualsAndHashCode.Include
-    private List<GameProfile.Property> properties() {
-        return this.profile.getProperties();
+    private @Nullable Map<String, List<GameProfile.Property>> staticProperties() {
+        if (this.isDynamic()) {
+            return null;
+        }
+
+        // Vanilla groups properties by name and preserves the order of values within each group.
+        List<GameProfile.Property> properties = this.profile.getProperties();
+        return properties.isEmpty() ? Map.of() : properties.stream().collect(Collectors.groupingBy(GameProfile.Property::getName));
     }
 
     public ResolvableProfile(GameProfile profile) {

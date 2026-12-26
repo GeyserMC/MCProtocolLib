@@ -2,7 +2,9 @@ package org.geysermc.mcprotocollib.protocol.data;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.kyori.adventure.key.Key;
 import org.geysermc.mcprotocollib.auth.GameProfile;
+import org.geysermc.mcprotocollib.auth.GameProfile.Property;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.ResolvableProfile;
 import org.junit.jupiter.api.Test;
@@ -38,5 +40,59 @@ class ResolvableProfileTest {
                 }
             }
         }
+    }
+
+    @Test
+    void dynamicProfilesCompareTheIdentifierAndSkinPatch() {
+        ResolvableProfile named = new ResolvableProfile(new GameProfile((UUID) null, "Player"));
+        ResolvableProfile same = new ResolvableProfile(new GameProfile((UUID) null, "Player"));
+        assertTrue(named.isDynamic());
+        assertEquals(named, same);
+        assertEquals(named.hashCode(), same.hashCode());
+        assertNotEquals(named, new ResolvableProfile(new GameProfile((UUID) null, "Other")));
+        assertNotEquals(named, named.withCape(Key.key("minecraft:cape")));
+
+        UUID id = UUID.randomUUID();
+        ResolvableProfile byId = new ResolvableProfile(new GameProfile(id, null));
+        assertEquals(byId, new ResolvableProfile(new GameProfile(id, null)));
+        assertNotEquals(byId, named);
+        assertNotEquals(byId, new ResolvableProfile(new GameProfile(UUID.randomUUID(), null)));
+    }
+
+    @Test
+    void partialProfilesWithPropertiesAreStatic() {
+        GameProfile profile = new GameProfile((UUID) null, "Player");
+        profile.setProperties(List.of(new Property("textures", "one")));
+        ResolvableProfile first = new ResolvableProfile(profile);
+        assertFalse(first.isDynamic());
+        assertNotEquals(first, new ResolvableProfile(new GameProfile((UUID) null, "Player")));
+
+        GameProfile other = new GameProfile((UUID) null, "Player");
+        other.setProperties(List.of(new Property("textures", "two")));
+        assertNotEquals(first, new ResolvableProfile(other));
+    }
+
+    @Test
+    void staticProfilesComparePropertiesByNameAndKeepOrderWithinEachName() {
+        UUID id = UUID.randomUUID();
+        GameProfile first = new GameProfile(id, "Player");
+        GameProfile second = new GameProfile(id, "Player");
+        Property a = new Property("textures", "one", "signature");
+        Property b = new Property("textures", "two");
+        Property other = new Property("other", "value");
+        first.setProperties(List.of(a, other, b));
+        second.setProperties(List.of(other, new Property("textures", "one", "signature"), b));
+
+        ResolvableProfile profile = new ResolvableProfile(first);
+        ResolvableProfile reordered = new ResolvableProfile(second);
+        assertEquals(profile, reordered);
+        assertEquals(profile.hashCode(), reordered.hashCode());
+        assertNotEquals(profile, reordered.withPartial(true));
+        assertNotEquals(profile, reordered.withBody(Key.key("minecraft:skin")));
+
+        second.setProperties(List.of(b, other, a));
+        assertNotEquals(profile, new ResolvableProfile(second));
+        second.setProperties(List.of(new Property("textures", "one"), other, b));
+        assertNotEquals(profile, new ResolvableProfile(second));
     }
 }
