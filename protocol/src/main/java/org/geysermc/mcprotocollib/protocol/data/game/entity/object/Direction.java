@@ -28,6 +28,7 @@ public enum Direction implements ObjectData {
         return VALUES[Math.abs(id % VALUES.length)];
     }
 
+    /** The stream codec wraps negative IDs differently from packed 3D data. */
     public static Direction from(int id) {
         return VALUES[Math.floorMod(id, VALUES.length)];
     }
