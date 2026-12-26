@@ -18,6 +18,7 @@ import java.util.Map;
 @Data
 @With
 public class ServerboundContainerClickPacket implements MinecraftPacket {
+    private static final int MAX_CHANGED_SLOTS = 128;
     public static final int CLICK_OUTSIDE_NOT_HOLDING_SLOT = -999;
 
     private final int containerId;
@@ -61,6 +62,7 @@ public class ServerboundContainerClickPacket implements MinecraftPacket {
         this.param = this.action.actionFrom(param, this.slot);
 
         int changedItemsSize = MinecraftTypes.readVarInt(in);
+        checkChangedSlotCount(changedItemsSize);
         this.changedSlots = new Int2ObjectOpenHashMap<>(changedItemsSize);
         for (int i = 0; i < changedItemsSize; i++) {
             int key = in.readShort();
@@ -85,6 +87,7 @@ public class ServerboundContainerClickPacket implements MinecraftPacket {
         out.writeByte(param);
         out.writeByte(this.action.ordinal());
 
+        checkChangedSlotCount(this.changedSlots.size());
         MinecraftTypes.writeVarInt(out, this.changedSlots.size());
         for (Int2ObjectMap.Entry<HashedStack> pair : this.changedSlots.int2ObjectEntrySet()) {
             out.writeShort(pair.getIntKey());
@@ -92,6 +95,12 @@ public class ServerboundContainerClickPacket implements MinecraftPacket {
         }
 
         MinecraftTypes.writeNullable(out, this.carriedItem, MinecraftTypes::writeHashedStack);
+    }
+
+    private static void checkChangedSlotCount(int count) {
+        if (count < 0 || count > MAX_CHANGED_SLOTS) {
+            throw new IllegalArgumentException("Invalid changed slot count: " + count);
+        }
     }
 
     @Override
