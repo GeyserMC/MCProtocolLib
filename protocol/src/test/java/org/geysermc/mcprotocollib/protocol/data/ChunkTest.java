@@ -42,6 +42,17 @@ public class ChunkTest {
     }
 
     @Test
+    public void testBiomeCoordinates() {
+        DataPalette biomes = DataPalette.createForBiome(0, BIOME_REGISTRY_SIZE);
+        biomes.set(4, 0, 0, 5);
+        biomes.set(0, 0, 2, 7);
+
+        assertEquals(5, biomes.get(4, 0, 0));
+        assertEquals(7, biomes.get(0, 0, 2));
+        assertEquals(0, biomes.get(4, 0, 2));
+    }
+
+    @Test
     public void testChunkSectionEncoding() {
         for (ChunkSection section : chunkSectionsToTest) {
             ByteBuf buf = Unpooled.buffer();
