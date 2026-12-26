@@ -57,7 +57,9 @@ public class ServerNetworkSession extends NetworkSession implements ServerSessio
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         super.channelActive(ctx);
 
-        this.server.addSession(this);
+        if (this.isConnected()) {
+            this.server.addSession(this);
+        }
     }
 
     @Override
