@@ -53,7 +53,7 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
                 case PARTICLES_DRAGON_FIREBALL_SPLASH -> this.data = value == 1 ? DragonFireballEventData.HAS_SOUND : DragonFireballEventData.NO_SOUND;
                 case PARTICLES_ELECTRIC_SPARK -> this.data = value >= 0 && value < 6 ? new ElectricSparkData(Direction.from(value)) : new UnknownLevelEventData(value);
                 case PARTICLES_SCULK_CHARGE -> this.data = new SculkBlockChargeEventData(value);
-                case PARTICLES_TRIAL_SPAWNER_DETECT_PLAYER -> this.data = new TrialSpawnerDetectEventData(value);
+                case PARTICLES_TRIAL_SPAWNER_DETECT_PLAYER, PARTICLES_TRIAL_SPAWNER_DETECT_PLAYER_OMINOUS -> this.data = new TrialSpawnerDetectEventData(value);
                 default -> this.data = new UnknownLevelEventData(value);
             }
         } else {
@@ -88,6 +88,8 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
             value = ((ElectricSparkData) this.data).getDirection().ordinal();
         } else if (this.data instanceof SculkBlockChargeEventData) {
             value = ((SculkBlockChargeEventData) data).getLevelValue();
+        } else if (this.data instanceof TrialSpawnerDetectEventData detection) {
+            value = detection.getDetectedPlayers();
         } else {
             value = ((UnknownLevelEventData) data).getData();
         }
