@@ -6,7 +6,6 @@ import lombok.With;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
-import org.geysermc.mcprotocollib.protocol.data.game.entity.player.BlockBreakStage;
 
 @Data
 @With
@@ -22,18 +21,6 @@ public class ClientboundBlockDestructionPacket implements MinecraftPacket {
         this.breakerEntityId = breakerEntityId;
         this.position = position;
         this.progress = progress;
-    }
-
-    public ClientboundBlockDestructionPacket(int breakerEntityId, Vector3i position, BlockBreakStage stage) {
-        this(breakerEntityId, position, stage.getProgress());
-    }
-
-    public BlockBreakStage getStage() {
-        return BlockBreakStage.fromProgress(this.progress);
-    }
-
-    public ClientboundBlockDestructionPacket withStage(BlockBreakStage stage) {
-        return stage == getStage() ? this : withProgress(stage.getProgress());
     }
 
     public ClientboundBlockDestructionPacket(ByteBuf in) {
