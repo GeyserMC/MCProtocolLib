@@ -20,6 +20,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.sound.Sound;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -391,13 +392,16 @@ public class ItemTypes {
         boolean splitLines = buf.readBoolean();
         boolean hideTooltip = buf.readBoolean();
         List<DataComponentType<?>> hiddenComponents = MinecraftTypes.readList(buf, input -> DataComponentTypes.from(MinecraftTypes.readVarInt(input)));
-        return new TooltipDisplay(splitLines, hideTooltip, hiddenComponents);
+        return new TooltipDisplay(splitLines, hideTooltip, new LinkedHashSet<>(hiddenComponents));
     }
 
     public static void writeTooltipDisplay(ByteBuf buf, TooltipDisplay tooltipDisplay) {
         buf.writeBoolean(tooltipDisplay.splitLines());
         buf.writeBoolean(tooltipDisplay.hideTooltip());
-        MinecraftTypes.writeList(buf, tooltipDisplay.hiddenComponents(), (output, entry) -> MinecraftTypes.writeVarInt(output, entry.getId()));
+        MinecraftTypes.writeVarInt(buf, tooltipDisplay.hiddenComponents().size());
+        for (DataComponentType<?> component : tooltipDisplay.hiddenComponents()) {
+            MinecraftTypes.writeVarInt(buf, component.getId());
+        }
     }
 
     public static CustomModelData readCustomModelData(ByteBuf buf) {
