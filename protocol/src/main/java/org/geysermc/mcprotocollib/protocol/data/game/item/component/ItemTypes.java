@@ -1,9 +1,12 @@
 package org.geysermc.mcprotocollib.protocol.data.game.item.component;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufOutputStream;
 import lombok.NoArgsConstructor;
 import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.nbt.BinaryTagIO;
+import net.kyori.adventure.nbt.TagStringIO;
 import net.kyori.adventure.text.Component;
 import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
@@ -18,6 +21,8 @@ import org.geysermc.mcprotocollib.protocol.data.game.entity.type.EntityType;
 import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack;
 import org.geysermc.mcprotocollib.protocol.data.game.level.sound.Sound;
 
+import java.io.DataOutput;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -857,6 +862,27 @@ public class ItemTypes {
         }
         MinecraftTypes.writeVarInt(buf, signText.color());
         buf.writeBoolean(signText.hasGlowingText());
+    }
+
+    public static NbtMap readCustomData(ByteBuf buf) {
+        Object tag = MinecraftTypes.readAnyTagOrThrow(buf);
+        if (tag instanceof NbtMap compound) {
+            return compound;
+        }
+        if (!(tag instanceof String snbt)) {
+            throw new IllegalArgumentException("Expected a compound or SNBT string for custom data");
+        }
+
+        // Convert Adventure's parsed compound to the same Cloudburst type as binary input.
+        ByteBuf binary = buf.alloc().buffer();
+        try {
+            BinaryTagIO.writer().writeNameless(TagStringIO.tagStringIO().asCompound(snbt), (DataOutput) new ByteBufOutputStream(binary));
+            return MinecraftTypes.readCompoundTagOrThrow(binary);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Invalid custom data SNBT", e);
+        } finally {
+            binary.release();
+        }
     }
 
     public static KeyHolder readKeyHolder(ByteBuf buf) {
