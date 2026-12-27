@@ -83,7 +83,7 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
         } else if (this.data instanceof ComposterEventData) {
             value = ((ComposterEventData) this.data).ordinal();
         } else if (this.data instanceof DragonFireballEventData) {
-            value = ((DragonFireballEventData) this.data).ordinal();
+            value = this.data == DragonFireballEventData.HAS_SOUND ? 1 : -1;
         } else if (this.data instanceof ElectricSparkData) {
             value = ((ElectricSparkData) this.data).getDirection().ordinal();
         } else if (this.data instanceof SculkBlockChargeEventData) {
