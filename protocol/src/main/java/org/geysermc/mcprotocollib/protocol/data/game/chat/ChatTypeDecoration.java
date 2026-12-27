@@ -17,6 +17,15 @@ public interface ChatTypeDecoration {
         SENDER(0),
         TARGET(1);
 
+        public static final Parameter[] VALUES = values();
+        private static final Parameter[] BY_ID = new Parameter[VALUES.length];
+
+        static {
+            for (Parameter parameter : VALUES) {
+                BY_ID[parameter.id] = parameter;
+            }
+        }
+
         private final int id;
 
         Parameter(int id) {
@@ -28,13 +37,7 @@ public interface ChatTypeDecoration {
         }
 
         public static Parameter fromId(int id) {
-            return switch (id) {
-                case 1 -> TARGET;
-                case 2 -> CONTENT;
-                default -> SENDER;
-            };
+            return id >= 0 && id < BY_ID.length ? BY_ID[id] : BY_ID[0];
         }
-
-        public static final Parameter[] VALUES = values();
     }
 }

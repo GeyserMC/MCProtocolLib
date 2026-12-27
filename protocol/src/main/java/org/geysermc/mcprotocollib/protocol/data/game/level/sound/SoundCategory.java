@@ -3,12 +3,12 @@ package org.geysermc.mcprotocollib.protocol.data.game.level.sound;
 public enum SoundCategory {
     MASTER,
     MUSIC,
-    RECORD,
+    RECORDS,
     WEATHER,
-    BLOCK,
+    BLOCKS,
     HOSTILE,
     NEUTRAL,
-    PLAYER,
+    PLAYERS,
     AMBIENT,
     VOICE,
     UI;
