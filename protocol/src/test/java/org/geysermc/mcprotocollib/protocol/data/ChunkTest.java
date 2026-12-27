@@ -26,6 +26,15 @@ public class ChunkTest {
     private static final Logger log = LoggerFactory.getLogger(ChunkTest.class);
     private final List<ChunkSection> chunkSectionsToTest = new ArrayList<>();
 
+    @Test
+    public void testInitialBlockCount() {
+        ChunkSection empty = new ChunkSection(0, BLOCK_STATE_REGISTRY_SIZE, 0, BIOME_REGISTRY_SIZE);
+        ChunkSection filled = new ChunkSection(1, BLOCK_STATE_REGISTRY_SIZE, 0, BIOME_REGISTRY_SIZE);
+
+        assertEquals(0, empty.getBlockCount());
+        assertEquals(PaletteType.BLOCK_STATE.getStorageSize(), filled.getBlockCount());
+    }
+
     @BeforeEach
     public void setup() {
         chunkSectionsToTest.add(new ChunkSection(420, BLOCK_STATE_REGISTRY_SIZE, 42, BIOME_REGISTRY_SIZE));
