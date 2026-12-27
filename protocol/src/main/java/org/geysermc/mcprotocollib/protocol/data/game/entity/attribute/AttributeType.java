@@ -51,7 +51,7 @@ public interface AttributeType {
         FOLLOW_RANGE("minecraft:follow_range", 32, 0, 2048),
         FRICTION_MODIFIER("minecraft:friction_modifier", 1, 0, 2048),
         GRAVITY("minecraft:gravity", 0.08, -1, 1),
-        JUMP_STRENGTH("minecraft:jump_strength", 0.42, 0, 32),
+        JUMP_STRENGTH("minecraft:jump_strength", 0.41999998688697815, 0, 32),
         KNOCKBACK_RESISTANCE("minecraft:knockback_resistance", 0, -2, 1),
         LUCK("minecraft:luck", 0, -1024, 1024),
         MAX_ABSORPTION("minecraft:max_absorption", 0, 0, 2048),
