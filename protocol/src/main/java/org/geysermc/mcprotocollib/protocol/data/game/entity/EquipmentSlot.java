@@ -1,12 +1,12 @@
 package org.geysermc.mcprotocollib.protocol.data.game.entity;
 
 public enum EquipmentSlot {
-    MAIN_HAND(0),
-    OFF_HAND(5),
-    BOOTS(1),
-    LEGGINGS(2),
-    CHESTPLATE(3),
-    HELMET(4),
+    MAINHAND(0),
+    OFFHAND(5),
+    FEET(1),
+    LEGS(2),
+    CHEST(3),
+    HEAD(4),
     BODY(6),
     SADDLE(7);
 
