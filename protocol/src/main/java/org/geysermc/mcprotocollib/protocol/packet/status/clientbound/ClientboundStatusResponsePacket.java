@@ -47,7 +47,7 @@ public class ClientboundStatusResponsePacket implements MinecraftPacket {
 
     public ServerStatusInfo parseInfo() {
         JsonElement desc = data.get("description");
-        Component description = DefaultComponentSerializer.get().deserializeFromTree(desc);
+        Component description = desc == null || desc.isJsonNull() ? Component.empty() : DefaultComponentSerializer.get().deserializeFromTree(desc);
 
         PlayerInfo players = null;
         if (data.has("players")) {
@@ -97,7 +97,9 @@ public class ClientboundStatusResponsePacket implements MinecraftPacket {
     private static JsonObject toJson(ServerStatusInfo info) {
         JsonObject obj = new JsonObject();
 
-        obj.add("description", DefaultComponentSerializer.get().serializeToTree(info.getDescription()));
+        if (!Component.empty().equals(info.getDescription())) {
+            obj.add("description", DefaultComponentSerializer.get().serializeToTree(info.getDescription()));
+        }
 
         if (info.getPlayerInfo() != null) {
             JsonObject plrs = new JsonObject();
