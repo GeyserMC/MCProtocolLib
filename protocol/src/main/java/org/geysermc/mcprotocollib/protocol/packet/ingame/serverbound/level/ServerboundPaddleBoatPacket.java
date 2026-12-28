@@ -10,18 +10,18 @@ import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 @With
 @AllArgsConstructor
 public class ServerboundPaddleBoatPacket implements MinecraftPacket {
-    private final boolean rightPaddleTurning;
     private final boolean leftPaddleTurning;
+    private final boolean rightPaddleTurning;
 
     public ServerboundPaddleBoatPacket(ByteBuf in) {
-        this.rightPaddleTurning = in.readBoolean();
         this.leftPaddleTurning = in.readBoolean();
+        this.rightPaddleTurning = in.readBoolean();
     }
 
     @Override
     public void serialize(ByteBuf out) {
-        out.writeBoolean(this.rightPaddleTurning);
         out.writeBoolean(this.leftPaddleTurning);
+        out.writeBoolean(this.rightPaddleTurning);
     }
 
     @Override
