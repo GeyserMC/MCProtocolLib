@@ -11,7 +11,6 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.block.BlockChangeEntr
 import java.util.Objects;
 
 @Data
-@With
 public class ClientboundSectionBlocksUpdatePacket implements MinecraftPacket {
     private final int chunkX;
     private final int chunkY;
@@ -19,6 +18,7 @@ public class ClientboundSectionBlocksUpdatePacket implements MinecraftPacket {
     /**
      * The server sends the record position in terms of the local chunk coordinate but it is stored here in terms of global coordinates.
      */
+    @With
     private final BlockChangeEntry[] entries;
 
     public ClientboundSectionBlocksUpdatePacket(int chunkX, int chunkY, int chunkZ, BlockChangeEntry... entries) {
