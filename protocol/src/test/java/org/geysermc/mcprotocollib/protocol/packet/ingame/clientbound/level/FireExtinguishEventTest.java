@@ -11,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 class FireExtinguishEventTest {
     @ParameterizedTest
-    @ValueSource(ints = {-1, 2})
-    void forwardsUnrecognizedExtinguishParameters(int value) {
+    @ValueSource(ints = {-1, 0, 1, 2})
+    void forwardsRawExtinguishParameters(int value) {
         ByteBuf input = Unpooled.buffer();
         ByteBuf output = Unpooled.buffer();
         try {
