@@ -51,9 +51,7 @@ public class ClientboundGameEventPacket implements MinecraftPacket {
         out.writeByte(this.notification.ordinal());
         float value = 0;
         // TODO: Handle this in MinecraftTypes
-        if (this.notification == GameEvent.WIN_GAME) {
-            value = 0;
-        } else if (this.value instanceof DemoMessageValue) {
+        if (this.value instanceof DemoMessageValue) {
             value = ((DemoMessageValue) this.value).getId();
         } else if (this.value instanceof Enum<?>) {
             value = ((Enum<?>) this.value).ordinal();
