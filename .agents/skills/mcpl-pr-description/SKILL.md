@@ -8,17 +8,22 @@ description: Draft or revise an MCProtocolLib pull request description. Use for 
 Save the draft outside the tracked files and give the contributor its full path.
 Leave publication and edits on GitHub to the contributor.
 
-Read the diff against the target branch. Use [PR #948](https://github.com/GeyserMC/MCProtocolLib/pull/948) as an example.
+Read the full diff against the target branch. Follow [mcpl-contribution](../mcpl-contribution/SKILL.md) to check for existing fixes on other branches or PRs.
+If the diff mixes independently reviewable fixes, flag them before drafting.
+Use [PR #948](https://github.com/GeyserMC/MCProtocolLib/pull/948) as an example.
 Write short paragraphs without headings, a list of changed files, or a testing checklist.
 
-1. Start with the affected version, packet, and field. For an encoding change, give the old and new formats.
-2. Link each Java Edition claim to the code that supports it. Use [mcsrc-links](../mcsrc-links/SKILL.md) for the target version.
-   When you describe a change between releases, link both versions. Use Mojang names such as `Class#method` or `Class.FIELD` as link text.
-   Use bullets if one codec handles several related fields.
-3. Give an input that triggered the bug, the value MCProtocolLib read or wrote, and the effect on the receiver.
-   Link a downstream issue when available. Only name affected servers or proxies if you reproduced the problem or traced their code.
-4. Explain the fix. For a public API change, name the affected methods and tell callers how to migrate.
-5. Mention another affected branch only if you inspected it. End with a short, accurate disclosure of any AI assistance.
+1. Lead with the crash or visible symptom when you know it. Otherwise start with the affected version, packet, and field.
+   Give a triggering input, what MCProtocolLib read or wrote, and the effect on the receiver.
+2. Distinguish what vanilla sends, what it accepts, and what its handler does.
+   Link each Java Edition claim with [mcsrc-links](../mcsrc-links/SKILL.md). Use Mojang names such as `Class#method` or `Class.FIELD`.
+   For an encoding change, give the old and new formats and cite both versions. Use bullets for several related fields.
+3. Link a relevant downstream issue. For Geyser impact, trace the affected caller and link the exact lines at a commit SHA.
+   Distinguish a possible failure from one you reproduced. Omit speculation about servers or proxies.
+4. Explain the fix. Name removed or renamed APIs, changes to null handling, and any migration callers need.
+   Link companion PRs and mention other affected branches only after inspecting them.
+5. End with an accurate disclosure of AI assistance. A PR marked ready does not establish human review.
 
-Omit steps that do not apply. If the evidence leaves a question open, state the limit or omit the claim.
-Avoid tests tied to a single release's packet IDs. Describe a reproducible failure or a real server test when it helps explain the fix.
+Omit steps that do not apply. Describe a reproducer or a server test when it helps explain the fix.
+Run the link helper's `--check` command on the finished draft. Read each target to make sure it supports the claim.
+After a revision, remove stale claims and repeat the link check.

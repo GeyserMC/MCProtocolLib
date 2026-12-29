@@ -1,34 +1,54 @@
 ---
 name: mcsrc-links
-description: Generate versioned mcsrc.dev links to Java Edition classes, methods, and line ranges for Minecraft 26.1 and later. Use when citing vanilla behavior in a review, PR description, or code comment.
+description: Generate and check mcsrc.dev links in PR drafts and compare Java Edition declarations across Minecraft releases from 26.1 onward. Use for classes, methods, fields, and enum constants.
 ---
 
-# Link to Java Edition source
+# Cite Java Edition source
 
-Read `minecraftVersion` in `MinecraftCodec` on the target branch.
-For a release comparison, repeat the lookup for the previous version.
-The helper uses unobfuscated client classes from 26.1 onward.
-
-Use Node.js 22 or later and npm. From the repository root, install the helper dependencies once.
+Read `minecraftVersion` in `MinecraftCodec` on the target branch. The helper uses unobfuscated client classes from 26.1 onward.
+Use Node.js 22 or later and npm. From the repository root, install the dependencies once.
 
 ```sh
-npm ci --ignore-scripts --prefix .agents/skills/mcsrc-links/scripts
+cd .agents/skills/mcsrc-links/scripts
+npm ci --ignore-scripts
 ```
 
-Run the helper from the same directory. Replace the version, class, and method with the ones you need.
+## Locate a declaration
+
+Run these examples from the scripts directory. Substitute the version, class, and member you need.
 
 ```sh
-node .agents/skills/mcsrc-links/scripts/mcsrc.mjs 26.4.1 net.minecraft.network.protocol.game.ClientboundLevelEventPacket write --lines
+node mcsrc.mjs 26.4.1 net.minecraft.network.protocol.game.ClientboundLevelEventPacket write --lines
+node mcsrc.mjs 26.4.1 net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket STREAM_CODEC
+node mcsrc.mjs 26.4.1 'net.minecraft.world.level.block.WeatheringCopper$WeatherState' OXIDIZED
 ```
 
-- Omit the method for a class link. Use this for a field declaration.
-- Quote nested class names such as `'net.minecraft.core.dispenser.DispenseItemBehavior$5'`. Use `'<init>'` for constructors.
-- For overloads, select the link with the matching parameter types.
-- Prefer the method link. Add `--lines` for a second link that covers the declaration and body.
+- Omit the member for a class link. For anonymous classes, supply a declared method.
+- Quote names containing `$`. For nested types and their members, use the generated line link in the outer file.
+- Use `'<init>'` for constructors. For overloads, select the matching parameter types.
+- Prefer a method link when available. Add `--lines` for the method body. A field or enum link points to its declaration line.
 
-Read the linked code before you cite it. Use only line ranges that the helper prints.
-If the range differs from mcsrc.dev, use the method link. Other decompilers can give different line numbers.
+## Compare releases
 
-The first method lookup downloads the client JAR from Mojang.
-The helper caches the JAR and local Vineflower output under `~/.cache/mcsrc-links/<version>/`.
-Keep these files local. To test the helper without a download, run `npm test --prefix .agents/skills/mcsrc-links/scripts`.
+```sh
+node mcsrc.mjs --compare 26.2 26.3 net.minecraft.network.protocol.game.CommonPlayerSpawnInfo write
+```
+
+The helper prints links and source excerpts in version order. It reports a missing declaration and still tries the other release.
+If a codec moved or changed names, look up each replacement separately. Read both implementations before describing the change.
+
+## Check a draft
+
+```sh
+node mcsrc.mjs --check /path/to/description.md
+```
+
+Use `--check -` to read standard input. The command checks mcsrc.dev targets against local source.
+It also fetches public GitHub `blob` links from `raw.githubusercontent.com` to check commit pins and line bounds.
+It exits with an error for invalid or inaccessible source links.
+Use inline Markdown labels such as `Class#method` or `Class.FIELD` so it can also match line ranges to members.
+For unlabeled ranges it checks only line bounds. Read each destination to confirm the claim and inspect other sites separately.
+
+The first source lookup downloads the client JAR from Mojang. The helper caches it and local Vineflower output under `~/.cache/mcsrc-links/<version>/`.
+Keep these files local. If mcsrc.dev shows different lines, use a verified method link or omit the citation until you can resolve the difference.
+Run `npm test` for offline tests.

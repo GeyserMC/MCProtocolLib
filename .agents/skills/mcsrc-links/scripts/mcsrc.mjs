@@ -42,7 +42,8 @@ export function declarationLines(lines, line) {
     while (start > 1 && lines[start - 2].startsWith(indent + "@")) start--;
     let end = line;
     if (!/[;}]$/.test(lines[line - 1].trimEnd())) {
-        while (end < lines.length && lines[end - 1] !== indent + "}") end++;
+        while (end <= lines.length && !lines[end - 1].startsWith(indent + "}")) end++;
+        if (end > lines.length) throw new Error(`No closing brace for declaration on line ${line}`);
     }
     return [start, end];
 }
@@ -68,67 +69,179 @@ async function clientJar(version) {
     return file;
 }
 
-// { source, methods: [{ owner, name, descriptor, line }] } for an outer class, cached per version.
+// Cache only declarations. References to the same symbol can occur anywhere in the file.
 async function decompiled(version, outer) {
-    const file = path.join(CACHE, version, "decompiled-vf1.12.0", outer + ".json");
+    const file = path.join(CACHE, version, "declarations-vf1.12.0", outer + ".json");
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8"));
     const zip = new AdmZip(await clientJar(version));
     const classes = zip.getEntries().map(e => e.entryName).filter(n => n.endsWith(".class")).map(n => n.slice(0, -6)).sort();
     if (!classes.includes(outer)) throw new Error(`${outer} is not in the ${version} client jar`);
-    let content, methods = [], kept;
+    let content, declarations, kept;
+    const collect = kind => (offset, length, declaration, owner, name, descriptor) => {
+        if (declaration) declarations.push({ kind, owner, name, descriptor, offset, length });
+    };
     const result = await decompile([outer], {
         source: async name => zip.getEntry(name + ".class")?.getData() ?? null,
         resources: classes,
         options: {},
         logger: { writeMessage: (level, msg) => level === "error" && console.error(msg) },
         tokenCollector: {
-            start: c => { content = c; methods = []; },
-            visitMethod: (start, length, declaration, owner, name, descriptor) => {
-                if (declaration) methods.push({ owner, name, descriptor, offset: start });
-            },
-            visitClass() {}, visitField() {}, visitParameter() {}, visitLocal() {},
-            end: () => { if (content !== undefined) kept = { content, methods }; },
+            start: c => { content = c; declarations = []; },
+            visitMethod: collect("method"),
+            visitField: collect("field"),
+            visitClass: collect("class"),
+            visitParameter() {}, visitLocal() {},
+            end: () => { if (content !== undefined) kept = { content, declarations }; },
         },
     });
     const source = result[outer];
     if (!source || kept?.content !== source) throw new Error(`no token data for ${outer}`);
     const lineOf = offset => source.slice(0, offset).split("\n").length;
-    const out = { source, methods: kept.methods.map(({ offset, ...m }) => ({ ...m, line: lineOf(offset) })) };
+    const out = { source, declarations: kept.declarations.map(({ offset, length, ...d }) => ({
+        ...d, line: lineOf(offset), token: source.slice(offset, offset + length),
+    })) };
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(out));
     return out;
 }
 
-async function main(argv) {
-    const lines = argv.includes("--lines");
-    const [version, cls, method] = argv.filter(a => a !== "--lines");
-    if (!cls) {
-        console.error("usage: mcsrc.mjs <version> <net.minecraft.Class[$Inner]> [method|<init>] [--lines]");
-        process.exit(2);
-    }
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(version) || !/^net(?:\.[\w$]+)+$/.test(cls)) {
+function validateTarget(version, owner) {
+    if (!/^[\w][\w.-]*$/.test(version) || !/^net(?:\/[\w$]+)+$/.test(owner)) {
         throw new Error("Expected a version ID and a fully qualified Minecraft class name");
     }
-    const owner = cls.replace(/\.class$/, "").replaceAll(".", "/");
+}
+
+function range(lines, d) {
+    const name = d.kind === "class" || d.name === "<init>" ? d.owner.split(/[/$]/).pop() : d.name;
+    if (d.token !== name || !lines[d.line - 1]?.includes(name)) {
+        throw new Error(`Cannot verify ${name} at line ${d.line}`);
+    }
+    return d.kind === "method" ? declarationLines(lines, d.line) : [d.line, d.line];
+}
+
+export function links(data, version, owner, member) {
     const outer = owner.split("$")[0];
-    if (!method) {
-        console.log(`https://mcsrc.dev/2/${version}/${owner}`);
+    const base = `https://mcsrc.dev/2/${version}/${outer}`;
+    const lines = data.source.split("\n");
+    const matches = data.declarations.filter(d => d.owner === owner && d.name === member);
+    if (!matches.length && !member && /\$\d+$/.test(owner)) {
+        throw new Error("Specify a method declared by the anonymous class");
+    }
+    if (!matches.length) throw new Error(`No declaration for ${owner}${member ? "#" + member : ""}`);
+    return matches.map(d => {
+        const [start, end] = range(lines, d);
+        const line = base + "#L" + start + (end === start ? "" : "-" + end);
+        const method = d.kind === "method" && outer === owner;
+        return {
+            url: method ? methodLink(version, owner, d.name, d.descriptor) : line,
+            line,
+            source: lines.slice(start - 1, end).join("\n"),
+        };
+    });
+}
+
+function validateAnchor(data, version, owner, anchor, symbol) {
+    const matches = data.declarations.filter(d => {
+        if (!symbol) return true;
+        const type = d.owner.split("/").pop();
+        return d.name === symbol[2] && (symbol[1] === type || symbol[1] === type.split("$").pop());
+    });
+    if (!anchor) {
+        if (symbol && !matches.length) throw new Error("Class does not declare the labeled member");
         return;
     }
-    const { source, methods } = await decompiled(version, outer);
-    const matches = methods.filter(m => m.owner === owner && m.name === method);
-    if (!matches.length) {
-        console.error(`no method ${method} declared in ${owner} (as decompiled by mcsrc)`);
-        process.exit(1);
+    const span = /^L(\d+)(?:-(\d+))?$/.exec(anchor);
+    if (!span) {
+        const url = `https://mcsrc.dev/2/${version}/${owner}#${anchor}`;
+        if (!matches.some(d => d.kind === "method" && d.owner === owner &&
+            methodLink(version, owner, d.name, d.descriptor) === url)) {
+            throw new Error("Unknown method signature or incorrect label");
+        }
+        return;
     }
-    const sourceLines = source.split("\n");
-    for (const m of matches) {
-        console.log(methodLink(version, owner, m.name, m.descriptor));
-        if (lines) {
-            const [start, end] = declarationLines(sourceLines, m.line);
-            console.log(`https://mcsrc.dev/2/${version}/${outer}#L${start}-${end}`);
+    const lines = data.source.split("\n");
+    const start = Number(span[1]);
+    const end = Number(span[2] ?? start);
+    if (start < 1 || end < start || end > lines.length) throw new Error("Invalid line range");
+    if (symbol && !matches.some(d => {
+        const [first, last] = range(lines, d);
+        return d.kind === "method" ? first <= start && end <= last : start <= first && first <= end;
+    })) throw new Error("Range does not match the label");
+}
+
+async function checkGitHub(url, fetchSource) {
+    const match = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([a-f0-9]{40})\/([^?#]+)(?:#L(\d+)(?:-L(\d+))?)?$/.exec(url);
+    if (!match) throw new Error("Use a full commit SHA and a valid GitHub source link");
+    const [, repo, sha, file, first, last] = match;
+    const source = await (await fetchSource(`https://raw.githubusercontent.com/${repo}/${sha}/${file}`)).text();
+    const count = source.replace(/\n$/, "").split("\n").length;
+    const start = Number(first);
+    const end = Number(last ?? first);
+    if (first && (start < 1 || end > count || end < start)) {
+        throw new Error("Invalid GitHub line range");
+    }
+}
+
+export async function checkLinks(markdown, load = decompiled, fetchSource = download) {
+    const failures = [];
+    // Preserve the signature parentheses in Markdown destinations such as [label](...#read()).
+    const pattern = /(?:\[([^\]\n]*)\]\()?(https?:\/\/(?:mcsrc\.dev\/|github\.com\/[\w.-]+\/[\w.-]+\/blob\/)(?:[^\s<>()]+|\([^()\s]*\))+)/g;
+    for (const [, label, raw] of markdown.matchAll(pattern)) {
+        const url = raw.replace(/[.,;:]+$/, "");
+        try {
+            if (url.startsWith("https://github.com/")) {
+                await checkGitHub(url, fetchSource);
+                continue;
+            }
+            const match = /^https:\/\/mcsrc\.dev\/2\/([^/]+)\/([^#]+)(?:#(.+))?$/.exec(url);
+            if (!match) throw new Error("Unsupported mcsrc URL");
+            const [, version, owner, anchor] = match;
+            validateTarget(version, owner);
+            if (owner.includes("$")) throw new Error("Use a line link in the outer class");
+            const data = await load(version, owner);
+            const symbol = label?.replaceAll("`", "").match(/^([\w$]+)[#.](\w+|<init>)$/);
+            validateAnchor(data, version, owner, anchor, symbol);
+        } catch (error) {
+            failures.push(`${url} - ${error.message}`);
         }
     }
+    return failures;
+}
+
+async function main(argv) {
+    if (argv[0] === "--check") {
+        const failures = await checkLinks(fs.readFileSync(argv[1] === "-" ? 0 : argv[1], "utf8"));
+        if (failures.length) throw new Error(failures.join("\n"));
+        console.log("No invalid mcsrc.dev or GitHub source links found.");
+        return;
+    }
+    const compare = argv[0] === "--compare";
+    const versions = compare ? argv.slice(1, 3) : argv.slice(0, 1);
+    const [cls, member] = argv.slice(compare ? 3 : 1).filter(a => a !== "--lines");
+    if (!cls) throw new Error("usage: mcsrc.mjs [--compare old] version class [member] [--lines] | --check file");
+    const owner = cls.replace(/\.class$/, "").replaceAll(".", "/");
+    const outer = owner.split("$")[0];
+    const failures = [];
+    for (const version of versions) {
+        validateTarget(version, owner);
+        if (!member && owner === outer && !compare) {
+            console.log(`https://mcsrc.dev/2/${version}/${owner}`);
+            continue;
+        }
+        let results;
+        try {
+            results = links(await decompiled(version, outer), version, owner, member);
+        } catch (error) {
+            failures.push(`${version} - ${error.message}`);
+            continue;
+        }
+        for (const result of results) {
+            console.log(result.url);
+            if (argv.includes("--lines") && result.line !== result.url) console.log(result.line);
+            if (compare) console.log(result.source);
+        }
+    }
+    if (failures.length) throw new Error(failures.join("\n"));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

@@ -23,5 +23,7 @@ Report what you ran and what remains unverified.
 
 ## Use the repository skills
 
+- Use [mcpl-protocol-audit](.agents/skills/mcpl-protocol-audit/SKILL.md) to investigate differences from vanilla across releases.
+- Use [mcpl-contribution](.agents/skills/mcpl-contribution/SKILL.md) to choose a target branch, scope the fix, and select regression tests.
 - Use [mcsrc-links](.agents/skills/mcsrc-links/SKILL.md) to link a claim to the relevant Java Edition source.
 - Use [mcpl-pr-description](.agents/skills/mcpl-pr-description/SKILL.md) to draft a pull request description for the contributor to review.
