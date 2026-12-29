@@ -6,5 +6,14 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class BreakPotionEventData implements LevelEventData {
-    private final int potionId;
+    /** The splash particle color. Vanilla uses the low 24 bits as RGB. */
+    private final int color;
+
+    /**
+     * @deprecated Use {@link #getColor()}. The event carries a color, not a potion ID.
+     */
+    @Deprecated
+    public int getPotionId() {
+        return this.color;
+    }
 }
