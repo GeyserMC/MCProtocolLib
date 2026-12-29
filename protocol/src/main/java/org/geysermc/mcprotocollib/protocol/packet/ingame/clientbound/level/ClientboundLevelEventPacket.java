@@ -43,7 +43,10 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
         int value = in.readInt();
         if (this.event instanceof LevelEventType levelEventType) {
             switch (levelEventType) {
-                case SOUND_EXTINGUISH_FIRE -> this.data = FireExtinguishData.from(value);
+                case SOUND_EXTINGUISH_FIRE -> this.data = switch (value) {
+                    case 0, 1 -> FireExtinguishData.from(value);
+                    default -> new UnknownLevelEventData(value);
+                };
                 case SOUND_PLAY_JUKEBOX_SONG -> this.data = new RecordEventData(value);
                 case PARTICLES_SHOOT_SMOKE, PARTICLES_SHOOT_WHITE_SMOKE -> this.data = new SmokeEventData(Direction.from(Math.abs(value % 6)));
                 case PARTICLES_DESTROY_BLOCK, PARTICLES_AND_SOUND_BRUSH_BLOCK_COMPLETE -> this.data = new BreakBlockEventData(value);
