@@ -15,9 +15,8 @@ class ClientboundSetDisplayObjectivePacketTest {
         try {
             new ClientboundSetDisplayObjectivePacket(ScoreboardPosition.SIDEBAR, null).serialize(buffer);
             ClientboundSetDisplayObjectivePacket packet = new ClientboundSetDisplayObjectivePacket(buffer);
-            assertEquals("", packet.getName());
-            assertNull(packet.getObjectiveName());
-            assertEquals("kills", packet.withName("kills").getObjectiveName());
+            assertNull(packet.getName());
+            assertEquals("kills", packet.withName("kills").getName());
         } finally {
             buffer.release();
         }

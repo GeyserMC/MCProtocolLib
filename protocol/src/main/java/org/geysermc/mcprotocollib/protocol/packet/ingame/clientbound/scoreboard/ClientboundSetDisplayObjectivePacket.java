@@ -12,30 +12,22 @@ import org.jspecify.annotations.Nullable;
 @With
 public class ClientboundSetDisplayObjectivePacket implements MinecraftPacket {
     private final ScoreboardPosition position;
-    private final String name;
+    /** Null clears the display slot. */
+    private final @Nullable String name;
 
     public ClientboundSetDisplayObjectivePacket(ScoreboardPosition position, @Nullable String name) {
         this.position = position;
-        this.name = name == null ? "" : name;
-    }
-
-    /**
-     * Returns the objective name, or null when the display slot should be cleared.
-     * {@link #getName()} returns the wire value, which is empty for a cleared slot.
-     */
-    public @Nullable String getObjectiveName() {
-        return this.name.isEmpty() ? null : this.name;
+        this.name = name == null || name.isEmpty() ? null : name;
     }
 
     public ClientboundSetDisplayObjectivePacket(ByteBuf in) {
-        this.position = ScoreboardPosition.from(MinecraftTypes.readVarInt(in));
-        this.name = MinecraftTypes.readString(in);
+        this(ScoreboardPosition.from(MinecraftTypes.readVarInt(in)), MinecraftTypes.readString(in));
     }
 
     @Override
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeVarInt(out, this.position.ordinal());
-        MinecraftTypes.writeString(out, this.name);
+        MinecraftTypes.writeString(out, this.name == null ? "" : this.name);
     }
 
     @Override
