@@ -22,6 +22,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.event.RecordEventData
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.SculkBlockChargeEventData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.SmokeEventData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.TrialSpawnerDetectEventData;
+import org.geysermc.mcprotocollib.protocol.data.game.level.event.TrialSpawnerFlameData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.UnknownLevelEventData;
 
 @Data
@@ -54,6 +55,9 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
                 case PARTICLES_ELECTRIC_SPARK -> this.data = value >= 0 && value < 6 ? new ElectricSparkData(Direction.from(value)) : new UnknownLevelEventData(value);
                 case PARTICLES_SCULK_CHARGE -> this.data = new SculkBlockChargeEventData(value);
                 case PARTICLES_TRIAL_SPAWNER_DETECT_PLAYER, PARTICLES_TRIAL_SPAWNER_DETECT_PLAYER_OMINOUS -> this.data = new TrialSpawnerDetectEventData(value);
+                // Vanilla falls back to NORMAL out of range; keep the raw value so it round-trips
+                case PARTICLES_TRIAL_SPAWNER_SPAWN, PARTICLES_TRIAL_SPAWNER_SPAWN_MOB_AT, PARTICLES_TRIAL_SPAWNER_SPAWN_ITEM ->
+                    this.data = value == 0 || value == 1 ? TrialSpawnerFlameData.from(value) : new UnknownLevelEventData(value);
                 default -> this.data = new UnknownLevelEventData(value);
             }
         } else {
@@ -88,6 +92,8 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
             value = ((ElectricSparkData) this.data).getDirection().ordinal();
         } else if (this.data instanceof SculkBlockChargeEventData) {
             value = ((SculkBlockChargeEventData) data).getLevelValue();
+        } else if (this.data instanceof TrialSpawnerFlameData) {
+            value = ((TrialSpawnerFlameData) this.data).ordinal();
         } else if (this.data instanceof TrialSpawnerDetectEventData detection) {
             value = detection.getDetectedPlayers();
         } else {
