@@ -38,8 +38,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             this.moveX = in.readShort() / 4096D;
             this.moveY = in.readShort() / 4096D;
             this.moveZ = in.readShort() / 4096D;
-            this.yaw = in.readByte() * 360 / 256f;
-            this.pitch = in.readByte() * 360 / 256f;
+            this.yaw = MinecraftTypes.readPackedDegrees(in);
+            this.pitch = MinecraftTypes.readPackedDegrees(in);
             return;
         } else {
             this.moveX = 0;
@@ -62,8 +62,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             this.steps.add(new DeltaStep(ticks, moveX, moveY, moveZ));
         }
 
-        this.yaw = in.readByte() * 360 / 256f;
-        this.pitch = in.readByte() * 360 / 256f;
+        this.yaw = MinecraftTypes.readPackedDegrees(in);
+        this.pitch = MinecraftTypes.readPackedDegrees(in);
     }
 
     @Override
@@ -86,8 +86,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             }
         }
 
-        out.writeByte((byte) (this.yaw * 256 / 360));
-        out.writeByte((byte) (this.pitch * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.yaw);
+        MinecraftTypes.writePackedDegrees(out, this.pitch);
     }
 
     @Override

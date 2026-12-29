@@ -23,8 +23,8 @@ public class ClientboundMoveMinecartPacket implements MinecraftPacket {
         this.lerpSteps = MinecraftTypes.readList(in, (input) -> {
             Vector3d position = Vector3d.from(input.readDouble(), input.readDouble(), input.readDouble());
             Vector3d movement = Vector3d.from(input.readDouble(), input.readDouble(), input.readDouble());
-            float yRot = input.readByte() * 360F / 256F;
-            float xRot = input.readByte() * 360F / 256F;
+            float yRot = MinecraftTypes.readPackedDegrees(input);
+            float xRot = MinecraftTypes.readPackedDegrees(input);
             float weight = input.readFloat();
             return new MinecartStep(position, movement, yRot, xRot, weight);
         });
@@ -42,10 +42,8 @@ public class ClientboundMoveMinecartPacket implements MinecraftPacket {
             output.writeDouble(lerpStep.movement().getY());
             output.writeDouble(lerpStep.movement().getZ());
 
-            float yRot = lerpStep.yRot() * 256F / 360F;
-            output.writeByte(yRot < (int)yRot ? (int)yRot - 1 : (int)yRot);
-            float xRot = lerpStep.xRot() * 256F / 360F;
-            output.writeByte(xRot < (int)xRot ? (int)xRot - 1 : (int)xRot);
+            MinecraftTypes.writePackedDegrees(output, lerpStep.yRot());
+            MinecraftTypes.writePackedDegrees(output, lerpStep.xRot());
 
             output.writeFloat(lerpStep.weight());
         });
