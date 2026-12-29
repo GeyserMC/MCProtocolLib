@@ -25,6 +25,6 @@ public enum ScoreboardPosition {
     private static final ScoreboardPosition[] VALUES = values();
 
     public static ScoreboardPosition from(int id) {
-        return VALUES[id];
+        return id >= 0 && id < VALUES.length ? VALUES[id] : PLAYER_LIST;
     }
 }
