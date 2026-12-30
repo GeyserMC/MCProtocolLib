@@ -35,9 +35,9 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
         if (this.stepCount <= 0) {
             this.startImmediately = false;
             this.steps = null;
-            this.moveX = in.readShort() / 4096D;
-            this.moveY = in.readShort() / 4096D;
-            this.moveZ = in.readShort() / 4096D;
+            this.moveX = MinecraftTypes.readMovementDelta(in);
+            this.moveY = MinecraftTypes.readMovementDelta(in);
+            this.moveZ = MinecraftTypes.readMovementDelta(in);
             this.yaw = MinecraftTypes.readPackedDegrees(in);
             this.pitch = MinecraftTypes.readPackedDegrees(in);
             return;
@@ -56,9 +56,9 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
         this.steps = new ArrayList<>(this.stepCount);
         for (int i = 0; i < this.stepCount; i++) {
             int ticks = MinecraftTypes.readVarInt(in);
-            double moveX = in.readShort() / 4096D;
-            double moveY = in.readShort() / 4096D;
-            double moveZ = in.readShort() / 4096D;
+            double moveX = MinecraftTypes.readMovementDelta(in);
+            double moveY = MinecraftTypes.readMovementDelta(in);
+            double moveZ = MinecraftTypes.readMovementDelta(in);
             this.steps.add(new DeltaStep(ticks, moveX, moveY, moveZ));
         }
 
@@ -81,17 +81,17 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
         MinecraftTypes.writeVarInt(out, (this.onGround ? 1 : 0) | this.stepCount << 1);
 
         if (this.stepCount <= 0) {
-            out.writeShort((int) (this.moveX * 4096));
-            out.writeShort((int) (this.moveY * 4096));
-            out.writeShort((int) (this.moveZ * 4096));
+            MinecraftTypes.writeMovementDelta(out, this.moveX);
+            MinecraftTypes.writeMovementDelta(out, this.moveY);
+            MinecraftTypes.writeMovementDelta(out, this.moveZ);
         } else {
             out.writeBoolean(this.startImmediately);
 
             for (DeltaStep step : Objects.requireNonNull(this.steps, "steps must not be null if stepCount is above 0")) {
                 MinecraftTypes.writeVarInt(out, step.ticks());
-                out.writeShort((int) (step.moveX() * 4096));
-                out.writeShort((int) (step.moveY() * 4096));
-                out.writeShort((int) (step.moveZ() * 4096));
+                MinecraftTypes.writeMovementDelta(out, step.moveX());
+                MinecraftTypes.writeMovementDelta(out, step.moveY());
+                MinecraftTypes.writeMovementDelta(out, step.moveZ());
             }
         }
 
