@@ -13,13 +13,12 @@ public enum ElectricSparkData implements LevelEventData {
 
     private final int id;
 
-    public static LevelEventData from(int id) {
+    public static ElectricSparkData from(int id) {
         return switch (id) {
-            case -1 -> UNRESTRICTED;
             case 0 -> X;
             case 1 -> Y;
             case 2 -> Z;
-            default -> new UnknownLevelEventData(id);
+            default -> UNRESTRICTED;
         };
     }
 }
