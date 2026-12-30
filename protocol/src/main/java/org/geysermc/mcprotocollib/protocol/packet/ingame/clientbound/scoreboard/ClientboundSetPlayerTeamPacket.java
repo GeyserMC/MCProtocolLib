@@ -168,12 +168,8 @@ public class ClientboundSetPlayerTeamPacket implements MinecraftPacket {
         }
 
         if (this.action == TeamAction.CREATE || this.action == TeamAction.ADD_PLAYER || this.action == TeamAction.REMOVE_PLAYER) {
-            MinecraftTypes.writeVarInt(out, Objects.requireNonNull(this.players, "players must not be null for CREATE, ADD_PLAYER, or REMOVE_PLAYER actions").length);
-            for (String player : this.players) {
-                if (player != null) {
-                    MinecraftTypes.writeString(out, player);
-                }
-            }
+            String[] players = Objects.requireNonNull(this.players, "players must not be null for CREATE, ADD_PLAYER, or REMOVE_PLAYER actions");
+            MinecraftTypes.writeList(out, Arrays.stream(players).filter(Objects::nonNull).toList(), MinecraftTypes::writeString);
         }
     }
 

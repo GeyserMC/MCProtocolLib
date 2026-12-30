@@ -20,6 +20,8 @@ import java.util.Objects;
 @With
 @AllArgsConstructor
 public class ClientboundLevelChunkWithLightPacket implements MinecraftPacket {
+    private static final int MAX_CHUNK_SIZE = 2 * 1024 * 1024;
+
     private final int x;
     private final int z;
     private final byte [] chunkData;
@@ -38,7 +40,7 @@ public class ClientboundLevelChunkWithLightPacket implements MinecraftPacket {
             this.heightMaps.put(Objects.requireNonNull(HeightmapTypes.from(heightMap), "Received invalid heightmap: " + heightMap), MinecraftTypes.readLongArray(in));
         }
 
-        this.chunkData = MinecraftTypes.readByteArray(in);
+        this.chunkData = MinecraftTypes.readByteArray(in, MAX_CHUNK_SIZE);
 
         this.blockEntities = new BlockEntityInfo[MinecraftTypes.readVarInt(in)];
         for (int i = 0; i < this.blockEntities.length; i++) {
@@ -65,8 +67,7 @@ public class ClientboundLevelChunkWithLightPacket implements MinecraftPacket {
             MinecraftTypes.writeLongArray(out, entry.getValue());
         }
 
-        MinecraftTypes.writeVarInt(out, this.chunkData.length);
-        out.writeBytes(this.chunkData);
+        MinecraftTypes.writeByteArray(out, this.chunkData, MAX_CHUNK_SIZE);
 
         MinecraftTypes.writeVarInt(out, this.blockEntities.length);
         for (BlockEntityInfo blockEntity : this.blockEntities) {

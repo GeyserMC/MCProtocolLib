@@ -9,6 +9,6 @@ public enum ArmadilloState {
     private static final ArmadilloState[] VALUES = values();
 
     public static ArmadilloState from(int id) {
-        return VALUES[id];
+        return id >= 0 && id < VALUES.length ? VALUES[id] : IDLE;
     }
 }

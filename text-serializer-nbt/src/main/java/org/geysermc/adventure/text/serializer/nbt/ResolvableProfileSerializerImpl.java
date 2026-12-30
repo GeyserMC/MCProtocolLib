@@ -21,7 +21,16 @@ final class ResolvableProfileSerializerImpl {
                 map.listenForIntArray("id", array -> builder.id(NbtUtil.deserializeUUID(array)));
                 map.listenForString("texture", texture -> builder.texture(Key.key(texture)));
 
-                map.listenForList("properties", NbtType.COMPOUND, properties -> properties.stream().map(ResolvableProfileSerializerImpl::deserializeProfileProperty).forEach(builder::profileProperty));
+                if (map.get("properties") instanceof NbtMap properties) {
+                    for (String name : properties.keySet()) {
+                        for (String value : properties.getList(name, NbtType.STRING)) {
+                            builder.profileProperty(PlayerHeadObjectContents.property(name, value));
+                        }
+                    }
+                } else {
+                    map.listenForList("properties", NbtType.COMPOUND, properties -> properties.stream()
+                        .map(ResolvableProfileSerializerImpl::deserializeProfileProperty).forEach(builder::profileProperty));
+                }
                 String model = map.getString("model", null);
                 yield new NbtPlayerHead(builder.hat(hat).build(),
                         map.containsKey("cape") ? Key.key(map.getString("cape")) : null,

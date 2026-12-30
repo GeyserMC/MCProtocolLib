@@ -12,12 +12,14 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 public class ClientboundChunksBiomesPacket implements MinecraftPacket {
+    private static final int MAX_CHUNK_SIZE = 2 * 1024 * 1024;
+
     private final List<ChunkBiomeData> chunkBiomeData;
 
     public ClientboundChunksBiomesPacket(ByteBuf in) {
         this.chunkBiomeData = MinecraftTypes.readList(in, buf -> {
             long raw = buf.readLong();
-            return new ChunkBiomeData((int) raw, (int) (raw >> 32), MinecraftTypes.readByteArray(buf));
+            return new ChunkBiomeData((int) raw, (int) (raw >> 32), MinecraftTypes.readByteArray(buf, MAX_CHUNK_SIZE));
         }, false);
     }
 
@@ -26,7 +28,7 @@ public class ClientboundChunksBiomesPacket implements MinecraftPacket {
         MinecraftTypes.writeList(out, this.chunkBiomeData, (buf, entry) -> {
             long raw = (long) entry.getX() & 0xFFFFFFFFL | ((long) entry.getZ() & 0xFFFFFFFFL) << 32;
             buf.writeLong(raw);
-            MinecraftTypes.writeByteArray(buf, entry.getBuffer());
+            MinecraftTypes.writeByteArray(buf, entry.getBuffer(), MAX_CHUNK_SIZE);
         });
     }
 

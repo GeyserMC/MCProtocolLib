@@ -1,5 +1,7 @@
 package org.geysermc.mcprotocollib.protocol.data.game.inventory;
 
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.ServerboundContainerClickPacket;
+
 public enum ContainerActionType {
     CLICK_ITEM {
         @Override
@@ -28,7 +30,7 @@ public enum ContainerActionType {
     DROP_ITEM {
         @Override
         public ContainerAction actionFrom(int param, int slot) {
-            return DropItemAction.from(param + (slot != -999 ? 2 : 0));
+            return DropItemAction.from(param + (slot == ServerboundContainerClickPacket.CLICK_OUTSIDE_NOT_HOLDING_SLOT ? 2 : 0));
         }
     },
     SPREAD_ITEM {

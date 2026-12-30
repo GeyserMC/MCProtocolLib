@@ -39,6 +39,6 @@ public class ClientboundRecipeBookSettingsPacket implements MinecraftPacket {
         return true;
     }
 
-    private record TypeSettings(boolean open, boolean filtering) {
+    public record TypeSettings(boolean open, boolean filtering) {
     }
 }
