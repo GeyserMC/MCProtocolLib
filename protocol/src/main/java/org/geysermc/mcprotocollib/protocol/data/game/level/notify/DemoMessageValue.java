@@ -11,6 +11,9 @@ public enum DemoMessageValue implements GameEventValue {
     INVENTORY_CONTROL(103),
     SCREENSHOT_CONTROL(104);
 
+    public record Unknown(float value) implements GameEventValue {
+    }
+
     private final int id;
 
     DemoMessageValue(int id) {
