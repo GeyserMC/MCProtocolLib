@@ -49,10 +49,10 @@ public class ClientboundBlockEventPacket implements MinecraftPacket {
     private static final int SHULKER_BOX_LOWER = 745;
     private static final int SHULKER_BOX_HIGHER = 761;
     private static final int BELL = 948;
-    private static final int POTENT_SULFUR = 1100;
     private static final int COPPER_CHEST_LOWER = 1222;
     private static final int COPPER_CHEST_HIGHER = 1229;
     private static final int DECORATED_POT = 1298;
+    private static final int POTENT_SULFUR = 1100;
     private static final Logger log = LoggerFactory.getLogger(ClientboundBlockEventPacket.class);
 
     private final Vector3i position;
@@ -91,7 +91,7 @@ public class ClientboundBlockEventPacket implements MinecraftPacket {
                 this.type = BellValueType.from(rawType - 1);
                 this.value = new BellValue(Direction.from(Math.abs(rawValue % 6)));
             } else if (this.blockId == POTENT_SULFUR) {
-                this.type = PotentSulfurValueType.from(rawType);
+                this.type = PotentSulfurValueType.START_ERUPTION;
                 this.value = new PotentSulfurValue();
             } else if (this.blockId == DECORATED_POT) {
                 this.type = DecoratedPotValueType.from(rawType - 1);
