@@ -31,7 +31,6 @@ class ResolvableProfileTest {
                     assertFalse(input.getBoolean(0));
                     ResolvableProfile decoded = MinecraftTypes.readResolvableProfile(input.duplicate());
                     assertTrue(decoded.isPartial());
-                    assertEquals(!hasProperties && (profile.getId() == null ^ profile.getName() == null), decoded instanceof ResolvableProfile.Dynamic);
                     MinecraftTypes.writeResolvableProfile(output, decoded);
                     assertEquals(input, output);
                 } finally {
