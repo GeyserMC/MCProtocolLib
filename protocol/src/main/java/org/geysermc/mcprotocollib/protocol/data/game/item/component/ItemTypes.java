@@ -355,7 +355,7 @@ public class ItemTypes {
 
             Key id = MinecraftTypes.readResourceLocation(input);
             double amount = input.readDouble();
-            ModifierOperation operation = ModifierOperation.from(MinecraftTypes.readVarInt(input));
+            ModifierOperation operation = MinecraftTypes.readModifierOperation(input);
             ItemAttributeModifiers.AttributeModifier modifier = new ItemAttributeModifiers.AttributeModifier(id, amount, operation);
 
             ItemAttributeModifiers.EquipmentSlotGroup slot = ItemAttributeModifiers.EquipmentSlotGroup.from(MinecraftTypes.readVarInt(input));
@@ -378,7 +378,7 @@ public class ItemTypes {
             MinecraftTypes.writeVarInt(output, entry.getAttribute());
             MinecraftTypes.writeResourceLocation(output, entry.getModifier().getId());
             output.writeDouble(entry.getModifier().getAmount());
-            MinecraftTypes.writeVarInt(output, entry.getModifier().getOperation().ordinal());
+            MinecraftTypes.writeModifierOperation(output, entry.getModifier().getOperation());
             MinecraftTypes.writeVarInt(output, entry.getSlot().ordinal());
             MinecraftTypes.writeVarInt(output, entry.getDisplay().getType().ordinal());
             if (entry.getDisplay().getType() == ItemAttributeModifiers.DisplayType.OVERRIDE) {

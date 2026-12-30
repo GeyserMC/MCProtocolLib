@@ -47,9 +47,8 @@ public abstract class NetworkSession extends SimpleChannelInboundHandler<Packet>
     private final Map<String, @Nullable Object> flags = new HashMap<>();
     private final List<SessionListener> listeners = new CopyOnWriteArrayList<>();
 
-    private @Nullable Channel channel;
-    protected boolean disconnected = false;
-    private volatile @Nullable Component delayedDisconnect;
+    private volatile @Nullable Channel channel;
+    protected volatile boolean disconnected = false;
 
     public NetworkSession(
         SocketAddress remoteAddress,
@@ -227,15 +226,13 @@ public abstract class NetworkSession extends SimpleChannelInboundHandler<Packet>
 
     @Override
     public void disconnect(Component reason, @Nullable Throwable cause) {
-        if (this.channel == null) {
-            this.delayedDisconnect = reason;
-        }
+        synchronized (this) {
+            if (this.disconnected) {
+                return;
+            }
 
-        if (this.disconnected) {
-            return;
+            this.disconnected = true;
         }
-
-        this.disconnected = true;
 
         if (this.isConnected()) {
             this.callEvent(new DisconnectingEvent(this, reason, cause));
@@ -267,15 +264,17 @@ public abstract class NetworkSession extends SimpleChannelInboundHandler<Packet>
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
         super.channelActive(ctx);
 
-        this.channel = ctx.channel();
+        synchronized (this) {
+            if (this.disconnected) {
+                ctx.close();
+                return;
+            }
 
-        Component delayedDisconnect = this.delayedDisconnect;
-        if (delayedDisconnect != null) {
-            this.disconnect(delayedDisconnect);
-        } else {
-            this.callEvent(new ConnectedEvent(this));
-            this.flushQueue();
+            this.channel = ctx.channel();
         }
+
+        this.callEvent(new ConnectedEvent(this));
+        this.flushQueue();
     }
 
     @Override

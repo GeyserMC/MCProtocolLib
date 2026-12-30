@@ -61,7 +61,7 @@ public class DataPalette {
     }
 
     /**
-     * @return the old value present in the storage.
+     * @return the previous state at these coordinates.
      */
     public int set(int x, int y, int z, int state) {
         int id = this.palette.stateToId(state);
@@ -72,10 +72,10 @@ public class DataPalette {
 
         if (this.storage != null) {
             int index = index(x, y, z);
-            int curr = this.storage.get(index);
+            int previousState = this.palette.idToState(this.storage.get(index));
 
             this.storage.set(index, id);
-            return curr;
+            return previousState;
         } else {
             // Singleton palette and the block has not changed because the palette hasn't resized
             return state;
@@ -117,8 +117,8 @@ public class DataPalette {
         }
     }
 
-    private int index(int x, int y, int z) {
-        return y << paletteType.getMaxBitsPerEntry() | z << paletteType.getMinBitsPerEntry() | x;
+    private static int index(int x, int y, int z) {
+        return y << 8 | z << 4 | x;
     }
 
     private static int calculateBitsPerEntry(int registrySize) {

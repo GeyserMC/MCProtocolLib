@@ -4,6 +4,7 @@ import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -75,6 +76,15 @@ public final class HeterogeneousNbtList {
         Object list = map.get(key);
         if (list instanceof NbtList<?> nbtList) {
             return tryUnwrap(nbtList);
+        }
+        // Vanilla NbtOps also exposes primitive arrays as collections of numeric tags.
+        if (list instanceof byte[] || list instanceof int[] || list instanceof long[]) {
+            int length = Array.getLength(list);
+            List<Object> values = new ArrayList<>(length);
+            for (int i = 0; i < length; i++) {
+                values.add(Array.get(list, i));
+            }
+            return values;
         }
         return Collections.emptyList();
     }
