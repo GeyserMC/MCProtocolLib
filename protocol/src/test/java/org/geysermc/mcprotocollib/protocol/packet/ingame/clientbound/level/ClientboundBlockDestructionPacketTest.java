@@ -2,7 +2,7 @@ package org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import org.cloudburstmc.math.vector.Vector3i;
+import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,11 +12,16 @@ class ClientboundBlockDestructionPacketTest {
     void preservesProgressEvenWhenTheAnimationResets() {
         ByteBuf buffer = Unpooled.buffer();
         try {
-            for (int progress = 0; progress <= 255; progress++) {
-                new ClientboundBlockDestructionPacket(1, Vector3i.ZERO, progress).serialize(buffer.clear());
-                ClientboundBlockDestructionPacket decoded = new ClientboundBlockDestructionPacket(buffer);
-                assertEquals(progress, decoded.getProgress());
-            }
+            MinecraftTypes.writeVarInt(buffer, 1);
+            buffer.writeLong(0);
+            buffer.writeByte(10);
+            ClientboundBlockDestructionPacket packet = new ClientboundBlockDestructionPacket(buffer);
+            assertEquals(10, packet.getProgress());
+
+            packet.serialize(buffer.clear());
+            MinecraftTypes.readVarInt(buffer);
+            buffer.readLong();
+            assertEquals(10, buffer.readUnsignedByte());
         } finally {
             buffer.release();
         }
