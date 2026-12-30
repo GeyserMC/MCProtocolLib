@@ -327,7 +327,6 @@ public class NbtComponentSerializerTest {
 
     @Test
     void honorExplicitTypesBeforeTryingOtherFields() {
-        var serializer = NbtComponentSerializer.nbt();
         Assertions.assertInstanceOf(TranslatableComponent.class, serializer.deserialize(NbtMap.builder()
                 .putString("type", "translatable").putString("text", "ignored").putString("translate", "key").build()));
         Assertions.assertInstanceOf(StorageNBTComponent.class, serializer.deserialize(NbtMap.builder()
