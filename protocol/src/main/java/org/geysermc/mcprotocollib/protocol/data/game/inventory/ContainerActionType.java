@@ -22,7 +22,7 @@ public enum ContainerActionType {
     CREATIVE_GRAB_MAX_STACK {
         @Override
         public ContainerAction actionFrom(int param, int slot) {
-            return CreativeGrabAction.from(param);
+            return new CreativeGrabAction((byte) param);
         }
     },
     DROP_ITEM {
