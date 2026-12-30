@@ -15,6 +15,9 @@ description: Compare MCProtocolLib packets with vanilla Java Edition. Use to inv
 4. Test each direction independently when possible. Decode vanilla output with MCProtocolLib and feed MCProtocolLib output to the vanilla reader.
    Compare the resulting values and remaining bytes. For a handler bug, also inspect the resulting state.
    Record whether forwarding preserves the original bytes or writes a canonical value. Check the effect on downstream consumers.
+   Follow unknown inputs through decoding and forwarding. A null result can serialize as a valid action.
+   For optional fields, compare absence with a present sentinel through construction, equality, hashing, builder copies, and encoding.
+   Check whether Lombok uses a getter that collapses distinct values.
    An MCProtocolLib round trip alone can hide a symmetric mistake.
 5. For a suspected regression, compare the same code in the last working and first affected releases.
    Narrow the interval with intermediate releases. If the boundary is unknown, name only the releases you inspected.

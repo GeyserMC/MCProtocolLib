@@ -29,4 +29,5 @@ Write short paragraphs without headings, a list of changed files, or a testing c
 
 Omit steps that do not apply. Describe a reproducer or a server test when it helps explain the fix.
 Run the link helper's `--check` command on the finished draft. Read each target to make sure it supports the claim.
-After a revision, remove stale claims and repeat the link check.
+After a revision, remove stale draft or testing claims and repeat the link check.
+Distinguish tests on this revision from earlier combined builds. Pin GitHub file links to a full commit SHA.

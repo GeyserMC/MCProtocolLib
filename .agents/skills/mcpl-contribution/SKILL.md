@@ -13,6 +13,9 @@ If the bug affects the release on `master`, consider that branch first. Keep new
 
 Group changes that need each other to work. Split fixes that a maintainer can review and merge independently.
 Read inline comments and review summaries even after approval. An approval can still ask for a change.
+For related PRs, compare the files they touch. Simulate merging overlapping pairs against the current base with `git merge-tree`.
+Check the combined build too. Two changes can merge cleanly and still disagree about a method signature.
+Keep each fix in one PR and keep unrelated branches independently mergeable.
 After updating the branch, inspect the diff against the current target. Adapt callers and fixtures to upstream changes and rerun affected tests.
 
 ## Implement the fix

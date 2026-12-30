@@ -14,3 +14,5 @@
 | [Fallback values](https://github.com/GeyserMC/MCProtocolLib/pull/996) | Try spark axes 0 through 2, then -1 and 3. Check whether both outliers produce unrestricted sparks and which value the writer emits. |
 | [Exact matches](https://github.com/GeyserMC/MCProtocolLib/pull/1003) | Compare demo hint 101 with 101.5. Check whether converting to an integer first turns an unknown hint into a valid one. |
 | [Numeric flags](https://github.com/GeyserMC/MCProtocolLib/pull/1011) | Compare a missing decoration, zero, and a nonzero fraction. Inspect both the resulting style and the tag type written back. |
+| [Optional colors](https://github.com/GeyserMC/MCProtocolLib/pull/965) | Compare absence and an explicit -1 before and after a builder copy. Check equality and the presence flag independently. |
+| [Forwarded demo hints](https://github.com/GeyserMC/MCProtocolLib/pull/1003) | Forward 101.5 and 105. Check that neither becomes zero, which opens the welcome screen. |

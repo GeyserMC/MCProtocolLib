@@ -117,3 +117,34 @@ test("GitHub source links require a pinned revision and an in-bounds range", asy
     assert.match(errors[0], /Invalid GitHub line range/);
     assert.match(errors[1], /commit SHA/);
 });
+
+test("nested types and qualified enum constants stay within their declarations", async () => {
+    const draft = [
+        "[Example.State](" + base + "#L3-6)",
+        "[Example.State.LAST](" + base + "#L5)",
+        "[Example.State](" + base + "#L7)",
+        "[Other.State.LAST](" + base + "#L5)",
+    ].join("\n");
+    const errors = await checkLinks(draft, async () => data);
+    assert.deepEqual(errors.map(e => e.split(" - ")[0]), [base + "#L7", base + "#L5"]);
+});
+
+test("accept a codec initializer excerpt but reject adjacent declarations", async () => {
+    const codec = {
+        source: "class Example {\n    static Codec CODEC = compose(\n        first,\n        second\n    );\n    int other;\n}",
+        declarations: [{ kind: "field", owner, name: "CODEC", token: "CODEC", line: 2 }],
+    };
+    const draft = ["3-4", "2-5", "1-3", "4-6"].map(span => "[Example.CODEC](" + base + "#L" + span + ")").join("\n");
+    const errors = await checkLinks(draft, async () => codec);
+    assert.deepEqual(errors.map(e => e.split(" - ")[0]), [base + "#L1-3", base + "#L4-6"]);
+});
+
+test("lambda statements do not terminate a field initializer", async () => {
+    const codec = {
+        source: "class Example {\n    static Codec CODEC = build(x -> {\n        first();\n        second();\n    });\n    int other;\n}",
+        declarations: [{ kind: "field", owner, name: "CODEC", token: "CODEC", line: 2 }],
+    };
+    const draft = ["3-5", "4-6"].map(span => "[Example.CODEC](" + base + "#L" + span + ")").join("\n");
+    const errors = await checkLinks(draft, async () => codec);
+    assert.deepEqual(errors.map(e => e.split(" - ")[0]), [base + "#L4-6"]);
+});

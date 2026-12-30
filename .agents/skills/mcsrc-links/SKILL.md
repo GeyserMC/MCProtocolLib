@@ -47,7 +47,9 @@ Use `--check -` to read standard input. The command checks mcsrc.dev targets aga
 It also fetches public GitHub `blob` links from `raw.githubusercontent.com` to check commit pins and line bounds.
 It exits with an error for invalid or inaccessible source links.
 Use inline Markdown labels such as `Class#method` or `Class.FIELD` so it can also match line ranges to members.
-For unlabeled ranges it checks only line bounds. Read each destination to confirm the claim and inspect other sites separately.
+For nested types, use `Outer.Inner` or `Outer.Inner#method` with an outer-file link.
+A range can cover part of a field initializer or method body. Keep it within one declaration.
+For unlabeled ranges the helper checks only line bounds. Read each destination to confirm the claim and inspect other sites separately.
 
 The first source lookup downloads the client JAR from Mojang. The helper caches it and local Vineflower output under `~/.cache/mcsrc-links/<version>/`.
 Keep these files local. If mcsrc.dev shows different lines, use a verified method link or omit the citation until you can resolve the difference.

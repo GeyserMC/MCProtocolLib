@@ -140,11 +140,30 @@ export function links(data, version, owner, member) {
     });
 }
 
+// Vineflower indents initializer continuations and aligns the closing delimiter
+// with the field. Stop before a sibling even when the initializer is incomplete.
+function fieldEnd(lines, first) {
+    const indent = lines[first - 1].match(/^ */)[0];
+    if (/[;,]$/.test(lines[first - 1].trimEnd())) return first;
+    let last = first;
+    while (last < lines.length) {
+        const next = lines[last];
+        if (!next.startsWith(indent)) break;
+        const rest = next.slice(indent.length);
+        if (!/^[ )}]/.test(rest)) break;
+        last++;
+        if (!rest.startsWith(" ") && /[;,]$/.test(rest.trimEnd())) break;
+    }
+    return last;
+}
+
 function validateAnchor(data, version, owner, anchor, symbol) {
     const matches = data.declarations.filter(d => {
         if (!symbol) return true;
-        const type = d.owner.split("/").pop();
-        return d.name === symbol[2] && (symbol[1] === type || symbol[1] === type.split("$").pop());
+        const type = d.owner.split("/").pop().replaceAll("$", ".");
+        const name = d.kind === "class" ? type : type + "." + d.name;
+        const expected = symbol[1].replaceAll("$", ".") + "." + symbol[2];
+        return name === expected || name.endsWith("." + expected);
     });
     if (!anchor) {
         if (symbol && !matches.length) throw new Error("Class does not declare the labeled member");
@@ -165,7 +184,9 @@ function validateAnchor(data, version, owner, anchor, symbol) {
     if (start < 1 || end < start || end > lines.length) throw new Error("Invalid line range");
     if (symbol && !matches.some(d => {
         const [first, last] = range(lines, d);
-        return d.kind === "method" ? first <= start && end <= last : start <= first && first <= end;
+        if (d.kind === "field") return first <= start && end <= fieldEnd(lines, first);
+        if (d.kind === "class") return first <= start && end <= declarationLines(lines, first)[1];
+        return first <= start && end <= last;
     })) throw new Error("Range does not match the label");
 }
 
@@ -199,7 +220,7 @@ export async function checkLinks(markdown, load = decompiled, fetchSource = down
             validateTarget(version, owner);
             if (owner.includes("$")) throw new Error("Use a line link in the outer class");
             const data = await load(version, owner);
-            const symbol = label?.replaceAll("`", "").match(/^([\w$]+)[#.](\w+|<init>)$/);
+            const symbol = label?.replaceAll("`", "").match(/^([\w$]+(?:\.[\w$]+)*)[#.]([\w$]+|<init>)$/);
             validateAnchor(data, version, owner, anchor, symbol);
         } catch (error) {
             failures.push(`${url} - ${error.message}`);
