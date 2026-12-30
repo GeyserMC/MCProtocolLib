@@ -97,7 +97,7 @@ public class ClientboundPlayerInfoUpdatePacket implements MinecraftPacket {
                             throw new IllegalArgumentException("Cannot ADD " + entry.getProfileId() + " without a profile.");
                         }
 
-                        MinecraftTypes.writeString(out, Objects.requireNonNull(profile.getName(), "GameProfile name required for ADD action"));
+                        MinecraftTypes.writePlayerName(out, Objects.requireNonNull(profile.getName(), "GameProfile name required for ADD action"));
                         MinecraftTypes.writeList(out, profile.getProperties(), MinecraftTypes::writeProperty);
                     }
                     case INITIALIZE_CHAT -> {
