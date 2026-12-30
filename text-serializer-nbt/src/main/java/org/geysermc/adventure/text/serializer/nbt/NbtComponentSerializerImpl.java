@@ -220,8 +220,8 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
                 .contents(ObjectContents.sprite(atlas == null ? SpriteObjectContents.DEFAULT_ATLAS : Key.key(atlas), Key.key(sprite)))
                 .fallback(fallback));
         }
-        Object player = map.get("player");
-        if (player != null && (inferObject || object.equals("player"))) {
+        Object player = inferObject || object.equals("player") ? map.get("player") : null;
+        if (player != null) {
             PlayerHeadObjectContents.Builder contents = ResolvableProfileSerializerImpl.deserialize(player)
                 .hat(map.getBoolean("hat", true));
             return Optional.of(Component.object()
