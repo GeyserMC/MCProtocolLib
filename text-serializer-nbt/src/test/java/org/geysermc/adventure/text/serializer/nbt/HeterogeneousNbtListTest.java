@@ -1,5 +1,7 @@
 package org.geysermc.adventure.text.serializer.nbt;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslationArgument;
 import org.cloudburstmc.nbt.NbtList;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtType;
@@ -82,5 +84,12 @@ public class HeterogeneousNbtListTest {
     void testShorthandMethods() {
         Assertions.assertSame(NbtList.EMPTY, HeterogeneousNbtList.of(), "HeterogeneousNbtList#of must always return NbtList.EMPTY for empty lists");
         Assertions.assertEquals(List.of(1, "2", 4.5), HeterogeneousNbtList.tryUnwrap(HeterogeneousNbtList.of(1, "2", 4.5)));
+    }
+
+    @Test
+    void encodeBooleansAsByteTags() {
+        Component text = Component.translatable("example", TranslationArgument.bool(true), TranslationArgument.bool(false));
+        NbtMap encoded = (NbtMap) NbtComponentSerializer.nbt().serialize(text);
+        Assertions.assertEquals(List.of((byte) 1, (byte) 0), encoded.getList("with", NbtType.BYTE));
     }
 }
