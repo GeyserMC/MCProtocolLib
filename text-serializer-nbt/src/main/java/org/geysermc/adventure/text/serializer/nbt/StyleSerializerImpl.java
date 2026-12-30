@@ -30,11 +30,11 @@ final class StyleSerializerImpl {
                 builder.shadowColor(NbtUtil.deserializeARGB(shadowColor));
             }
 
-            map.listenForBoolean("bold", bold -> builder.decoration(TextDecoration.BOLD, bold));
-            map.listenForBoolean("italic", bold -> builder.decoration(TextDecoration.ITALIC, bold));
-            map.listenForBoolean("underlined", bold -> builder.decoration(TextDecoration.UNDERLINED, bold));
-            map.listenForBoolean("strikethrough", bold -> builder.decoration(TextDecoration.STRIKETHROUGH, bold));
-            map.listenForBoolean("obfuscated", bold -> builder.decoration(TextDecoration.OBFUSCATED, bold));
+            map.listenForNumber("bold", value -> builder.decoration(TextDecoration.BOLD, value.doubleValue() != 0));
+            map.listenForNumber("italic", value -> builder.decoration(TextDecoration.ITALIC, value.doubleValue() != 0));
+            map.listenForNumber("underlined", value -> builder.decoration(TextDecoration.UNDERLINED, value.doubleValue() != 0));
+            map.listenForNumber("strikethrough", value -> builder.decoration(TextDecoration.STRIKETHROUGH, value.doubleValue() != 0));
+            map.listenForNumber("obfuscated", value -> builder.decoration(TextDecoration.OBFUSCATED, value.doubleValue() != 0));
 
             map.listenForCompound("click_event", clickEvent -> builder.clickEvent(ClickEventSerializerImpl.deserialize(clickEvent)));
             map.listenForCompound("hover_event", hoverEvent -> builder.hoverEvent(HoverEventSerializerImpl.deserialize(hoverEvent, componentSerializer)));
