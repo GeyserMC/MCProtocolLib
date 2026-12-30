@@ -42,12 +42,12 @@ public class ServerboundSetStructureBlockPacket implements MinecraftPacket {
         this.action = UpdateStructureBlockAction.from(MinecraftTypes.readVarInt(in));
         this.mode = UpdateStructureBlockMode.from(MinecraftTypes.readVarInt(in));
         this.name = MinecraftTypes.readString(in);
-        this.offset = Vector3i.from(in.readByte(), in.readByte(), in.readByte());
-        this.size = Vector3i.from(in.readUnsignedByte(), in.readUnsignedByte(), in.readUnsignedByte());
+        this.offset = readVector(in, -48);
+        this.size = readVector(in, 0);
         this.mirror = StructureMirror.from(MinecraftTypes.readVarInt(in));
         this.rotation = StructureRotation.from(MinecraftTypes.readVarInt(in));
         this.metadata = MinecraftTypes.readString(in);
-        this.integrity = in.readFloat();
+        this.integrity = Math.clamp(in.readFloat(), 0.0F, 1.0F);
         this.seed = MinecraftTypes.readVarLong(in);
 
         int flags = in.readUnsignedByte();
@@ -55,6 +55,10 @@ public class ServerboundSetStructureBlockPacket implements MinecraftPacket {
         this.showAir = (flags & FLAG_SHOW_AIR) != 0;
         this.showBoundingBox = (flags & FLAG_SHOW_BOUNDING_BOX) != 0;
         this.strict = (flags & FLAG_STRICT) != 0;
+    }
+
+    private static Vector3i readVector(ByteBuf in, int min) {
+        return Vector3i.from(Math.clamp(in.readByte(), min, 48), Math.clamp(in.readByte(), min, 48), Math.clamp(in.readByte(), min, 48));
     }
 
     @Override

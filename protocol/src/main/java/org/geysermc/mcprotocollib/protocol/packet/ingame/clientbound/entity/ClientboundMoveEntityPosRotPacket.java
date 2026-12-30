@@ -38,8 +38,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             this.moveX = MinecraftTypes.readMovementDelta(in);
             this.moveY = MinecraftTypes.readMovementDelta(in);
             this.moveZ = MinecraftTypes.readMovementDelta(in);
-            this.yaw = in.readByte() * 360 / 256f;
-            this.pitch = in.readByte() * 360 / 256f;
+            this.yaw = MinecraftTypes.readPackedDegrees(in);
+            this.pitch = MinecraftTypes.readPackedDegrees(in);
             return;
         } else {
             this.moveX = 0;
@@ -62,12 +62,21 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             this.steps.add(new DeltaStep(ticks, moveX, moveY, moveZ));
         }
 
-        this.yaw = in.readByte() * 360 / 256f;
-        this.pitch = in.readByte() * 360 / 256f;
+        this.yaw = MinecraftTypes.readPackedDegrees(in);
+        this.pitch = MinecraftTypes.readPackedDegrees(in);
+    }
+
+    public ClientboundMoveEntityPosRotPacket withSteps(@Nullable List<DeltaStep> steps) {
+        return new ClientboundMoveEntityPosRotPacket(this.entityId, this.onGround, steps == null ? 0 : steps.size(),
+            this.startImmediately, steps, this.moveX, this.moveY, this.moveZ, this.yaw, this.pitch);
     }
 
     @Override
     public void serialize(ByteBuf out) {
+        if (this.stepCount != (this.steps == null ? 0 : this.steps.size())) {
+            throw new IllegalArgumentException("Movement step count does not match the step list");
+        }
+
         MinecraftTypes.writeVarInt(out, this.entityId);
         MinecraftTypes.writeVarInt(out, (this.onGround ? 1 : 0) | this.stepCount << 1);
 
@@ -86,8 +95,8 @@ public class ClientboundMoveEntityPosRotPacket implements MinecraftPacket {
             }
         }
 
-        out.writeByte((byte) (this.yaw * 256 / 360));
-        out.writeByte((byte) (this.pitch * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.yaw);
+        MinecraftTypes.writePackedDegrees(out, this.pitch);
     }
 
     @Override
