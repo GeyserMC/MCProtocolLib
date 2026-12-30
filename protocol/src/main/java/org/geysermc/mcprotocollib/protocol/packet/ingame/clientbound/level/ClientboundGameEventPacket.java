@@ -30,13 +30,14 @@ public class ClientboundGameEventPacket implements MinecraftPacket {
         if (this.notification == GameEvent.GUARDIAN_ELDER_EFFECT) {
             this.value = new ElderGuardianEffectValue(value);
         } else if (this.notification == GameEvent.CHANGE_GAME_MODE) {
-            this.value = GameMode.byId((int) value);
+            this.value = GameMode.byId((int) Math.floor(value + 0.5F));
         } else if (this.notification == GameEvent.DEMO_EVENT) {
-            this.value = DemoMessageValue.from((int) value);
+            DemoMessageValue message = DemoMessageValue.from(value);
+            this.value = message != null ? message : new DemoMessageValue.Unknown(value);
         } else if (this.notification == GameEvent.IMMEDIATE_RESPAWN) {
-            this.value = RespawnScreenValue.from((int) value);
+            this.value = value == 0 ? RespawnScreenValue.ENABLE_RESPAWN_SCREEN : RespawnScreenValue.IMMEDIATE_RESPAWN;
         } else if (this.notification == GameEvent.LIMITED_CRAFTING) {
-            this.value = LimitedCraftingValue.from((int) value);
+            this.value = value == 1 ? LimitedCraftingValue.LIMITED_CRAFTING : LimitedCraftingValue.UNLIMITED_CRAFTING;
         } else if (this.notification == GameEvent.RAIN_LEVEL_CHANGE) {
             this.value = new RainStrengthValue(value);
         } else if (this.notification == GameEvent.THUNDER_LEVEL_CHANGE) {
@@ -53,6 +54,8 @@ public class ClientboundGameEventPacket implements MinecraftPacket {
         // TODO: Handle this in MinecraftTypes
         if (this.value instanceof DemoMessageValue) {
             value = ((DemoMessageValue) this.value).getId();
+        } else if (this.value instanceof DemoMessageValue.Unknown unknown) {
+            value = unknown.value();
         } else if (this.value instanceof Enum<?>) {
             value = ((Enum<?>) this.value).ordinal();
         } else if (this.value instanceof ElderGuardianEffectValue) {
