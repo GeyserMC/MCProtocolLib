@@ -24,11 +24,11 @@ final class StyleSerializerImpl {
                 builder.shadowColor(NbtUtil.deserializeARGB(shadowColor));
             }
 
-            for (TextDecoration decoration : TextDecoration.values()) {
-                if (map.get(decoration.toString()) instanceof Number value) {
-                    builder.decoration(decoration, value.doubleValue() != 0);
-                }
-            }
+            map.listenForNumber("bold", value -> builder.decoration(TextDecoration.BOLD, value.doubleValue() != 0));
+            map.listenForNumber("italic", value -> builder.decoration(TextDecoration.ITALIC, value.doubleValue() != 0));
+            map.listenForNumber("underlined", value -> builder.decoration(TextDecoration.UNDERLINED, value.doubleValue() != 0));
+            map.listenForNumber("strikethrough", value -> builder.decoration(TextDecoration.STRIKETHROUGH, value.doubleValue() != 0));
+            map.listenForNumber("obfuscated", value -> builder.decoration(TextDecoration.OBFUSCATED, value.doubleValue() != 0));
 
             map.listenForCompound("click_event", clickEvent -> builder.clickEvent(ClickEventSerializerImpl.deserialize(clickEvent)));
             map.listenForCompound("hover_event", hoverEvent -> builder.hoverEvent(HoverEventSerializerImpl.deserialize(hoverEvent, componentSerializer)));

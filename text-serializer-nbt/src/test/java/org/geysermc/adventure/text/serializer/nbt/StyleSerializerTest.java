@@ -12,6 +12,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
@@ -134,5 +135,21 @@ public class StyleSerializerTest {
         NbtMapBuilder builder = NbtMap.builder();
         StyleSerializerImpl.serialize(builder, style.build(), NbtComponentSerializer.nbt());
         Assertions.assertEquals(result.build(), builder.build());
+    }
+
+    @Test
+    void distinguishNumericFlagsFromMissingFlags() {
+        var serializer = NbtComponentSerializer.nbt();
+        var component = serializer.deserialize(NbtMap.builder()
+                .putString("text", "example").putInt("bold", 1).putLong("italic", 0)
+                .putDouble("underlined", -0.5).build());
+        Assertions.assertEquals(TextDecoration.State.TRUE, component.decoration(TextDecoration.BOLD));
+        Assertions.assertEquals(TextDecoration.State.FALSE, component.decoration(TextDecoration.ITALIC));
+        Assertions.assertEquals(TextDecoration.State.TRUE, component.decoration(TextDecoration.UNDERLINED));
+        Assertions.assertEquals(TextDecoration.State.NOT_SET, component.decoration(TextDecoration.OBFUSCATED));
+        NbtMap encoded = (NbtMap) serializer.serialize(component);
+        Assertions.assertEquals((byte) 1, encoded.get("bold"));
+        Assertions.assertEquals((byte) 0, encoded.get("italic"));
+        Assertions.assertFalse(encoded.containsKey("obfuscated"));
     }
 }
