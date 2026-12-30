@@ -4,13 +4,14 @@ plugins {
     id("mcprotocollib.publish-conventions")
 }
 
-version = "0.2.1"
+version = "0.3.0"
 description = "Adventure text component serializers for Cloudburst's NBT library"
 
 dependencies {
     api(libs.jspecify)
     api(libs.adventure.api)
     api(libs.cloudburstnbt)
+    implementation(libs.adventure.nbt)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

@@ -6,6 +6,7 @@ import net.kyori.adventure.nbt.api.BinaryTagHolder;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.cloudburstmc.nbt.NbtMap;
 import org.cloudburstmc.nbt.NbtMapBuilder;
+import org.cloudburstmc.nbt.NbtType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,20 +52,15 @@ public class ClickEventSerializerTest {
         Arguments.arguments(
             clickEvent("custom").putString("id", "geyser:my_payload"),
             ClickEvent.custom(Key.key("geyser", "my_payload"))
-        )
-        // Payloads are not supported yet
-        /*
+        ),
         Arguments.arguments(
-            clickEvent("custom")
-                .putString("id", "geyser:complicated_payload")
-                .putCompound("payload", NbtMap.builder()
-                    .putString("complicated", "Very much")
-                    .build()),
-            ClickEvent.custom(Key.key("geyser", "complicated_payload"), new NbtBinaryTagHolder(NbtMap.builder()
-                .putString("complicated", "Very much")
-                .build()))
+            clickEvent("custom").putString("id", "geyser:test").putCompound("payload", NbtMap.builder().putInt("count", 7).build()),
+            ClickEvent.custom(Key.key("geyser:test"), BinaryTagHolder.binaryTagHolder("{count:7}"))
+        ),
+        Arguments.arguments(
+            clickEvent("custom").putString("id", "geyser:test").putInt("payload", 0),
+            ClickEvent.custom(Key.key("geyser:test"), BinaryTagHolder.binaryTagHolder("0"))
         )
-         */
     );
 
     @ParameterizedTest
@@ -77,6 +73,24 @@ public class ClickEventSerializerTest {
     @FieldSource("CLICK_EVENTS")
     void testSerialize(NbtMapBuilder result, ClickEvent<?> event) {
         Assertions.assertEquals(result.build(), ClickEventSerializerImpl.serialize(event));
+    }
+
+    @Test
+    void roundTripCustomPayloads() {
+        for (NbtMapBuilder builder : List.of(
+                clickEvent("custom").putString("payload", "123"),
+                clickEvent("custom").putList("payload", NbtType.INT, 1, 2),
+                clickEvent("custom").putIntArray("payload", new int[]{1, 2}),
+                clickEvent("custom").putCompound("payload", NbtMap.EMPTY))) {
+            NbtMap event = builder.putString("id", "geyser:test").build();
+            Assertions.assertEquals(event, ClickEventSerializerImpl.serialize(ClickEventSerializerImpl.deserialize(event)));
+        }
+    }
+
+    @Test
+    void rejectMalformedCustomPayload() {
+        ClickEvent<?> event = ClickEvent.custom(Key.key("geyser:test"), BinaryTagHolder.binaryTagHolder("{"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ClickEventSerializerImpl.serialize(event));
     }
 
     @Test
