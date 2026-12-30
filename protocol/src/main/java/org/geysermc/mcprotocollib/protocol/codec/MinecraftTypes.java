@@ -894,6 +894,10 @@ public class MinecraftTypes {
         buf.writeLong(x << POSITION_X_SIZE | z << POSITION_Y_SIZE | y);
     }
 
+    public static double readMovementDelta(ByteBuf buf) {
+        return buf.readShort() / 4096D;
+    }
+
     public static void writeMovementDelta(ByteBuf buf, double delta) {
         long encoded = Math.round(delta * 4096);
         if (!Double.isFinite(delta) || encoded < Short.MIN_VALUE || encoded > Short.MAX_VALUE) {

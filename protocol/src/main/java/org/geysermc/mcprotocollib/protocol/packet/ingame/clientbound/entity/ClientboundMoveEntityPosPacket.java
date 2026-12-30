@@ -33,9 +33,9 @@ public class ClientboundMoveEntityPosPacket implements MinecraftPacket {
         if (this.stepCount <= 0) {
             this.startImmediately = false;
             this.steps = null;
-            this.moveX = in.readShort() / 4096D;
-            this.moveY = in.readShort() / 4096D;
-            this.moveZ = in.readShort() / 4096D;
+            this.moveX = MinecraftTypes.readMovementDelta(in);
+            this.moveY = MinecraftTypes.readMovementDelta(in);
+            this.moveZ = MinecraftTypes.readMovementDelta(in);
             return;
         } else {
             this.moveX = 0;
@@ -52,9 +52,9 @@ public class ClientboundMoveEntityPosPacket implements MinecraftPacket {
         this.steps = new ArrayList<>(this.stepCount);
         for (int i = 0; i < this.stepCount; i++) {
             int ticks = MinecraftTypes.readVarInt(in);
-            double moveX = in.readShort() / 4096D;
-            double moveY = in.readShort() / 4096D;
-            double moveZ = in.readShort() / 4096D;
+            double moveX = MinecraftTypes.readMovementDelta(in);
+            double moveY = MinecraftTypes.readMovementDelta(in);
+            double moveZ = MinecraftTypes.readMovementDelta(in);
             this.steps.add(new DeltaStep(ticks, moveX, moveY, moveZ));
         }
     }
