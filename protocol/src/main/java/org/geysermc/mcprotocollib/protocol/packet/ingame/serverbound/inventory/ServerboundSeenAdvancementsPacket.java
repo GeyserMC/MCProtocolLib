@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
+import net.kyori.adventure.key.Key;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.AdvancementTabAction;
@@ -17,14 +18,14 @@ import java.util.function.Consumer;
 public class ServerboundSeenAdvancementsPacket implements MinecraftPacket {
     @Getter
     private final AdvancementTabAction action;
-    private final @Nullable String tabId;
+    private final @Nullable Key tabId;
 
     public ServerboundSeenAdvancementsPacket() {
         this.action = AdvancementTabAction.CLOSED_SCREEN;
         this.tabId = null;
     }
 
-    public ServerboundSeenAdvancementsPacket(String tabId) {
+    public ServerboundSeenAdvancementsPacket(Key tabId) {
         this.action = AdvancementTabAction.OPENED_TAB;
         this.tabId = tabId;
     }
@@ -32,7 +33,7 @@ public class ServerboundSeenAdvancementsPacket implements MinecraftPacket {
     /**
      * @throws IllegalStateException if #getAction() is not {@link AdvancementTabAction#OPENED_TAB}.
      */
-    public String getTabId() {
+    public Key getTabId() {
         if (this.action != AdvancementTabAction.OPENED_TAB) {
             throw new IllegalStateException("tabId is only set if action is " + AdvancementTabAction.OPENED_TAB
                     + " but it was " + this.action);
@@ -46,17 +47,17 @@ public class ServerboundSeenAdvancementsPacket implements MinecraftPacket {
         this.action = AdvancementTabAction.from(MinecraftTypes.readVarInt(in));
         this.tabId = switch (this.action) {
             case CLOSED_SCREEN -> null;
-            case OPENED_TAB -> MinecraftTypes.readString(in);
+            case OPENED_TAB -> MinecraftTypes.readResourceLocation(in);
         };
     }
 
     @Override
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeVarInt(out, this.action.ordinal());
-        Consumer<@Nullable String> tabIdWriter = switch (this.action) {
+        Consumer<@Nullable Key> tabIdWriter = switch (this.action) {
             case CLOSED_SCREEN -> tabId -> {
             };
-            case OPENED_TAB -> tabId -> MinecraftTypes.writeString(out, Objects.requireNonNull(tabId, "tabId must not be null for OPENED_TAB action"));
+            case OPENED_TAB -> tabId -> MinecraftTypes.writeResourceLocation(out, Objects.requireNonNull(tabId, "tabId must not be null for OPENED_TAB action"));
         };
         tabIdWriter.accept(this.tabId);
     }

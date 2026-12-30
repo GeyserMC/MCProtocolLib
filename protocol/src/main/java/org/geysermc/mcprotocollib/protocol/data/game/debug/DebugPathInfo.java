@@ -12,7 +12,7 @@ public record DebugPathInfo(Path path, float maxNodeDistance) implements DebugIn
 
     public record Path(boolean reached, int nextNodeIndex, Vector3i target, List<Node> nodes,
                        DebugData debugData) {
-        public record DebugData(List<Node> targetNodes, Node[] openSet, Node[] closedSet) {}
+        public record DebugData(List<Node> targetNodes, List<Node> openSet, List<Node> closedSet) {}
     }
 
     public record Node(int x, int y, int z, float walkedDistance, float costMalus,
