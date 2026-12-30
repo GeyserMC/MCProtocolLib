@@ -1,0 +1,12 @@
+{
+  "name": "mcsrc-links",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@run-slicer/vf": "0.6.4-1.12.0",
+    "adm-zip": "0.6.1"
+  }
+}
