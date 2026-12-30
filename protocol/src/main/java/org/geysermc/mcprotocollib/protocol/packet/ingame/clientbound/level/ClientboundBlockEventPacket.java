@@ -87,12 +87,12 @@ public class ClientboundBlockEventPacket implements MinecraftPacket {
             } else if (this.blockId == END_GATEWAY) {
                 this.type = EndGatewayValueType.from(rawType - 1);
                 this.value = new EndGatewayValue();
-            } else if (this.blockId == BELL) {
-                this.type = BellValueType.from(rawType - 1);
-                this.value = new BellValue(Direction.from(Math.abs(rawValue % 6)));
             } else if (this.blockId == POTENT_SULFUR) {
                 this.type = PotentSulfurValueType.START_ERUPTION;
                 this.value = new PotentSulfurValue();
+            } else if (this.blockId == BELL) {
+                this.type = BellValueType.from(rawType - 1);
+                this.value = new BellValue(Direction.from(Math.abs(rawValue % 6)));
             } else if (this.blockId == DECORATED_POT) {
                 this.type = DecoratedPotValueType.from(rawType - 1);
                 this.value = new DecoratedPotValue(WobbleStyle.from(Math.abs(rawValue % 2)));
