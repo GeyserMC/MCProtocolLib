@@ -20,7 +20,16 @@ final class ResolvableProfileSerializerImpl {
                 map.listenForIntArray("id", array -> builder.id(NbtUtil.deserializeUUID(array)));
                 map.listenForString("texture", texture -> builder.texture(Key.key(texture)));
 
-                map.listenForList("properties", NbtType.COMPOUND, properties -> properties.stream().map(ResolvableProfileSerializerImpl::deserializeProfileProperty).forEach(builder::profileProperty));
+                if (map.get("properties") instanceof NbtMap properties) {
+                    for (String name : properties.keySet()) {
+                        for (String value : properties.getList(name, NbtType.STRING)) {
+                            builder.profileProperty(PlayerHeadObjectContents.property(name, value));
+                        }
+                    }
+                } else {
+                    map.listenForList("properties", NbtType.COMPOUND, properties -> properties.stream()
+                        .map(ResolvableProfileSerializerImpl::deserializeProfileProperty).forEach(builder::profileProperty));
+                }
                 yield builder;
             }
             default -> throw new IllegalArgumentException("Don't know how to parse resolvable profile: " + object);

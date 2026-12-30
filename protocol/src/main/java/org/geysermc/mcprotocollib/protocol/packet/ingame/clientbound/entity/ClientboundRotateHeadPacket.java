@@ -16,13 +16,13 @@ public class ClientboundRotateHeadPacket implements MinecraftPacket {
 
     public ClientboundRotateHeadPacket(ByteBuf in) {
         this.entityId = MinecraftTypes.readVarInt(in);
-        this.headYaw = in.readByte() * 360 / 256f;
+        this.headYaw = MinecraftTypes.readPackedDegrees(in);
     }
 
     @Override
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeVarInt(out, this.entityId);
-        out.writeByte((byte) (this.headYaw * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.headYaw);
     }
 
     @Override

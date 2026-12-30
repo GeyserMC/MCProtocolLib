@@ -8,7 +8,6 @@ import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.GameMode;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.DemoMessageValue;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.ElderGuardianEffectValue;
-import org.geysermc.mcprotocollib.protocol.data.game.level.notify.EnterCreditsValue;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.GameEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.GameEventValue;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.LimitedCraftingValue;
@@ -33,9 +32,7 @@ public class ClientboundGameEventPacket implements MinecraftPacket {
         } else if (this.notification == GameEvent.CHANGE_GAME_MODE) {
             this.value = GameMode.byId((int) Math.floor(value + 0.5F));
         } else if (this.notification == GameEvent.DEMO_EVENT) {
-            this.value = value == (int) value ? DemoMessageValue.from((int) value) : null;
-        } else if (this.notification == GameEvent.WIN_GAME) {
-            this.value = EnterCreditsValue.from((int) value);
+            this.value = DemoMessageValue.from(value);
         } else if (this.notification == GameEvent.IMMEDIATE_RESPAWN) {
             this.value = value == 0 ? RespawnScreenValue.ENABLE_RESPAWN_SCREEN : RespawnScreenValue.IMMEDIATE_RESPAWN;
         } else if (this.notification == GameEvent.LIMITED_CRAFTING) {

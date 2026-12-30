@@ -8,6 +8,6 @@ public enum ModifierOperation {
     private static final ModifierOperation[] VALUES = values();
 
     public static ModifierOperation from(int id) {
-        return VALUES[id];
+        return id >= 0 && id < VALUES.length ? VALUES[id] : ADD;
     }
 }
