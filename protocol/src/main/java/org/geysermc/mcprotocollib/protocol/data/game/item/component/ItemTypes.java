@@ -432,11 +432,11 @@ public class ItemTypes {
             MinecraftTypes.writeVarInt(buf, contents.getPotionId());
         }
 
-        if (!contents.hasCustomColor()) {
+        if (contents.getCustomColor().isEmpty()) {
             buf.writeBoolean(false);
         } else {
             buf.writeBoolean(true);
-            buf.writeInt(contents.getCustomColor());
+            buf.writeInt(contents.getCustomColor().getAsInt());
         }
 
         MinecraftTypes.writeList(buf, contents.getCustomEffects(), ItemTypes::writeEffectInstance);
