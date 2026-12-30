@@ -397,7 +397,10 @@ public class ItemTypes {
     public static void writeTooltipDisplay(ByteBuf buf, TooltipDisplay tooltipDisplay) {
         buf.writeBoolean(tooltipDisplay.splitLines());
         buf.writeBoolean(tooltipDisplay.hideTooltip());
-        MinecraftTypes.writeList(buf, tooltipDisplay.hiddenComponents(), (output, entry) -> MinecraftTypes.writeVarInt(output, entry.getId()));
+        MinecraftTypes.writeVarInt(buf, tooltipDisplay.hiddenComponents().size());
+        for (DataComponentType<?> component : tooltipDisplay.hiddenComponents()) {
+            MinecraftTypes.writeVarInt(buf, component.getId());
+        }
     }
 
     public static CustomModelData readCustomModelData(ByteBuf buf) {
