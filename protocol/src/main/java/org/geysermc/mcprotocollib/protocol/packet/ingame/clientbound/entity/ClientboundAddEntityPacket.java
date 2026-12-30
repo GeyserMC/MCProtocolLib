@@ -60,9 +60,9 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
         this.y = in.readDouble();
         this.z = in.readDouble();
         this.movement = MinecraftTypes.readLpVec3(in);
-        this.pitch = in.readByte() * 360 / 256f;
-        this.yaw = in.readByte() * 360 / 256f;
-        this.headYaw = in.readByte() * 360 / 256f;
+        this.pitch = MinecraftTypes.readPackedDegrees(in);
+        this.yaw = MinecraftTypes.readPackedDegrees(in);
+        this.headYaw = MinecraftTypes.readPackedDegrees(in);
 
         int data = MinecraftTypes.readVarInt(in);
         if (this.type == EntityType.MINECART) {
@@ -93,9 +93,9 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
         out.writeDouble(this.y);
         out.writeDouble(this.z);
         MinecraftTypes.writeLpVec3(out, this.movement);
-        out.writeByte((byte) (this.pitch * 256 / 360));
-        out.writeByte((byte) (this.yaw * 256 / 360));
-        out.writeByte((byte) (this.headYaw * 256 / 360));
+        MinecraftTypes.writePackedDegrees(out, this.pitch);
+        MinecraftTypes.writePackedDegrees(out, this.yaw);
+        MinecraftTypes.writePackedDegrees(out, this.headYaw);
 
         int data = 0;
         if (this.data instanceof MinecartType) {
@@ -106,6 +106,8 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
             data = ((FallingBlockData) this.data).getId();
         } else if (this.data instanceof ProjectileData) {
             data = ((ProjectileData) this.data).getOwnerId();
+        } else if (this.data instanceof WardenData) {
+            data = ((WardenData) this.data).isEmerging() ? 1 : 0;
         } else if (this.data instanceof GenericObjectData) {
             data = ((GenericObjectData) this.data).getValue();
         }

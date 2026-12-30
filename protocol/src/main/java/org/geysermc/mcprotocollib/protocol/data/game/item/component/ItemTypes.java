@@ -87,7 +87,9 @@ public class ItemTypes {
                 if (input2.readBoolean()) {
                     return new AdventureModePredicate.PropertyMatcher(name, MinecraftTypes.readString(input2), null, null);
                 } else {
-                    return new AdventureModePredicate.PropertyMatcher(name, null, MinecraftTypes.readString(input2), MinecraftTypes.readString(input2));
+                    return new AdventureModePredicate.PropertyMatcher(name, null,
+                        MinecraftTypes.readNullable(input2, MinecraftTypes::readString),
+                        MinecraftTypes.readNullable(input2, MinecraftTypes::readString));
                 }
             });
         });
@@ -102,18 +104,17 @@ public class ItemTypes {
     public static void writeBlockPredicate(ByteBuf buf, AdventureModePredicate.BlockPredicate blockPredicate) {
         MinecraftTypes.writeNullable(buf, blockPredicate.getBlocks(), MinecraftTypes::writeHolderSet);
         MinecraftTypes.writeNullable(buf, blockPredicate.getProperties(), (output, properties) -> {
-            buf.writeBoolean(true);
-            for (AdventureModePredicate.PropertyMatcher matcher : properties) {
-                MinecraftTypes.writeString(buf, matcher.getName());
+            MinecraftTypes.writeList(output, properties, (target, matcher) -> {
+                MinecraftTypes.writeString(target, matcher.getName());
                 if (matcher.getValue() != null) {
-                    buf.writeBoolean(true);
-                    MinecraftTypes.writeString(buf, matcher.getValue());
+                    target.writeBoolean(true);
+                    MinecraftTypes.writeString(target, matcher.getValue());
                 } else {
-                    buf.writeBoolean(false);
-                    MinecraftTypes.writeString(buf, Objects.requireNonNull(matcher.getMinValue(), "PropertyMatcher must have a min value if not exact"));
-                    MinecraftTypes.writeString(buf, Objects.requireNonNull(matcher.getMaxValue(), "PropertyMatcher must have a max value if not exact"));
+                    target.writeBoolean(false);
+                    MinecraftTypes.writeNullable(target, matcher.getMinValue(), MinecraftTypes::writeString);
+                    MinecraftTypes.writeNullable(target, matcher.getMaxValue(), MinecraftTypes::writeString);
                 }
-            }
+            });
         });
 
         MinecraftTypes.writeNullable(buf, blockPredicate.getNbt(), MinecraftTypes::writeAnyTag);
@@ -123,7 +124,7 @@ public class ItemTypes {
 
     public static DataComponentMatchers readDataComponentMatchers(ByteBuf buf) {
         Map<DataComponentType<?>, DataComponent<?, ?>> exactMatchers = MinecraftTypes.readExactComponentMatcher(buf);
-        Map<DataComponentMatchers.PredicateType, NbtMap> partialMatchers = new HashMap<>();
+        Map<DataComponentMatchers.PredicateType, Object> partialMatchers = new HashMap<>();
 
         int count = MinecraftTypes.readVarInt(buf);
         if (count > 64) {
@@ -132,7 +133,7 @@ public class ItemTypes {
 
         for (int i = 0; i < count; i++) {
             DataComponentMatchers.PredicateType type = new DataComponentMatchers.PredicateType(buf.readBoolean(), MinecraftTypes.readVarInt(buf));
-            partialMatchers.put(type, MinecraftTypes.readCompoundTagOrThrow(buf));
+            partialMatchers.put(type, MinecraftTypes.readAnyTagOrThrow(buf));
         }
 
         return new DataComponentMatchers(exactMatchers, partialMatchers);
@@ -147,7 +148,7 @@ public class ItemTypes {
         }
 
         MinecraftTypes.writeVarInt(buf, count);
-        for (Map.Entry<DataComponentMatchers.PredicateType, NbtMap> entry : matchers.partialMatchers().entrySet()) {
+        for (Map.Entry<DataComponentMatchers.PredicateType, ?> entry : matchers.partialMatchers().entrySet()) {
             buf.writeBoolean(entry.getKey().isPredicate());
             MinecraftTypes.writeVarInt(buf, entry.getKey().id());
             MinecraftTypes.writeAnyTag(buf, entry.getValue());
@@ -354,7 +355,7 @@ public class ItemTypes {
 
             Key id = MinecraftTypes.readResourceLocation(input);
             double amount = input.readDouble();
-            ModifierOperation operation = ModifierOperation.from(MinecraftTypes.readVarInt(input));
+            ModifierOperation operation = MinecraftTypes.readModifierOperation(input);
             ItemAttributeModifiers.AttributeModifier modifier = new ItemAttributeModifiers.AttributeModifier(id, amount, operation);
 
             ItemAttributeModifiers.EquipmentSlotGroup slot = ItemAttributeModifiers.EquipmentSlotGroup.from(MinecraftTypes.readVarInt(input));
@@ -377,7 +378,7 @@ public class ItemTypes {
             MinecraftTypes.writeVarInt(output, entry.getAttribute());
             MinecraftTypes.writeResourceLocation(output, entry.getModifier().getId());
             output.writeDouble(entry.getModifier().getAmount());
-            MinecraftTypes.writeVarInt(output, entry.getModifier().getOperation().ordinal());
+            MinecraftTypes.writeModifierOperation(output, entry.getModifier().getOperation());
             MinecraftTypes.writeVarInt(output, entry.getSlot().ordinal());
             MinecraftTypes.writeVarInt(output, entry.getDisplay().getType().ordinal());
             if (entry.getDisplay().getType() == ItemAttributeModifiers.DisplayType.OVERRIDE) {

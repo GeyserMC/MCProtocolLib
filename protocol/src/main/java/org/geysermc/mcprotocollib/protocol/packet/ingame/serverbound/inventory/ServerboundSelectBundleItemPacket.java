@@ -24,4 +24,9 @@ public class ServerboundSelectBundleItemPacket implements MinecraftPacket {
         MinecraftTypes.writeVarInt(out, this.slotId);
         MinecraftTypes.writeVarInt(out, this.selectedItemIndex);
     }
+
+    @Override
+    public boolean shouldRunOnGameThread() {
+        return true;
+    }
 }

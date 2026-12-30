@@ -57,6 +57,8 @@ import org.geysermc.mcprotocollib.protocol.data.game.debug.DebugVillageSectionsI
 import org.geysermc.mcprotocollib.protocol.data.game.debug.DedicatedServerTickTimeInfo;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.Effect;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.EntityEvent;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.EntityEventType;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.UnknownEntityEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.ModifierOperation;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.metadata.ArmadilloState;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.metadata.CopperGolemState;
@@ -293,10 +295,10 @@ public class MinecraftTypes {
 
     public static <T extends @Nullable Object> T readLengthPrefixed(ByteBuf buf, int maxLength, Function<ByteBuf, T> reader) {
         int length = MinecraftTypes.readVarInt(buf);
-        if (length > maxLength) {
+        if (length < 0 || length > maxLength || length > buf.readableBytes()) {
             throw new IllegalArgumentException("Buffer is longer than maximum allowed length");
         } else {
-            return reader.apply(buf);
+            return reader.apply(buf.readSlice(length));
         }
     }
 
@@ -922,6 +924,14 @@ public class MinecraftTypes {
         buf.writeFloat(rot.getZ());
     }
 
+    public static float readPackedDegrees(ByteBuf buf) {
+        return buf.readByte() * 360F / 256F;
+    }
+
+    public static void writePackedDegrees(ByteBuf buf, float degrees) {
+        buf.writeByte((int) Math.floor(degrees * 256F / 360F));
+    }
+
     public static Quaternionf readQuaternion(ByteBuf buf) {
         float x = buf.readFloat();
         float y = buf.readFloat();
@@ -1159,6 +1169,18 @@ public class MinecraftTypes {
 
     public static void writeParticleData(ByteBuf buf, ParticleType type, @Nullable ParticleData data) {
         switch (type) {
+            case GEYSER, GEYSER_PLUME -> buf.writeInt(((GeyserParticleData) Objects.requireNonNull(data)).waterBlocks());
+            case GEYSER_BASE, GEYSER_POOF -> {
+                GeyserBaseParticleData geyser = (GeyserBaseParticleData) Objects.requireNonNull(data);
+                buf.writeInt(geyser.waterBlocks());
+                buf.writeFloat(geyser.burstImpulseBase());
+            }
+            case DRAGON_BREATH -> buf.writeFloat(((PowerParticleData) Objects.requireNonNull(data)).getPower());
+            case EFFECT, INSTANT_EFFECT -> {
+                SpellParticleData spell = (SpellParticleData) Objects.requireNonNull(data);
+                buf.writeInt(spell.getColor());
+                buf.writeFloat(spell.getPower());
+            }
             case BLOCK, BLOCK_MARKER, FALLING_DUST, DUST_PILLAR, BLOCK_CRUMBLE -> {
                 BlockParticleData blockData = (BlockParticleData) Objects.requireNonNull(data);
                 MinecraftTypes.writeVarInt(buf, blockData.getBlockState());
@@ -1174,7 +1196,7 @@ public class MinecraftTypes {
                 buf.writeInt(dustData.getNewColor());
                 buf.writeFloat(dustData.getScale());
             }
-            case ENTITY_EFFECT -> {
+            case ENTITY_EFFECT, TINTED_LEAVES, FLASH -> {
                 ColorParticleData entityEffectData = (ColorParticleData) Objects.requireNonNull(data);
                 buf.writeInt(entityEffectData.getColor());
             }
@@ -1253,7 +1275,7 @@ public class MinecraftTypes {
         int size = MinecraftTypes.readCount(buf, 1);
         List<ChatTypeDecoration.Parameter> parameters = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
-            parameters.add(ChatTypeDecoration.Parameter.VALUES[MinecraftTypes.readVarInt(buf)]);
+            parameters.add(ChatTypeDecoration.Parameter.fromId(MinecraftTypes.readVarInt(buf)));
         }
 
         NbtMap style = MinecraftTypes.readCompoundTagOrThrow(buf);
@@ -1265,7 +1287,7 @@ public class MinecraftTypes {
 
         MinecraftTypes.writeVarInt(buf, decoration.parameters().size());
         for (ChatTypeDecoration.Parameter parameter : decoration.parameters()) {
-            MinecraftTypes.writeVarInt(buf, parameter.ordinal());
+            MinecraftTypes.writeVarInt(buf, parameter.getId());
         }
 
         MinecraftTypes.writeAnyTag(buf, decoration.style());
@@ -1302,11 +1324,11 @@ public class MinecraftTypes {
     }
 
     public static ModifierOperation readModifierOperation(ByteBuf buf) {
-        return ModifierOperation.from(buf.readByte());
+        return ModifierOperation.from(MinecraftTypes.readVarInt(buf));
     }
 
     public static void writeModifierOperation(ByteBuf buf, ModifierOperation operation) {
-        buf.writeByte(operation.ordinal());
+        MinecraftTypes.writeVarInt(buf, operation.ordinal());
     }
 
     public static Effect readEffect(ByteBuf buf) {
@@ -1415,11 +1437,16 @@ public class MinecraftTypes {
     }
 
     public static EntityEvent readEntityEvent(ByteBuf buf) {
-        return EntityEvent.from(buf.readByte());
+        int id = buf.readByte();
+        EntityEventType type = EntityEventType.from(id);
+        if (type != null) {
+            return type;
+        }
+        return new UnknownEntityEvent(id);
     }
 
     public static void writeEntityEvent(ByteBuf buf, EntityEvent event) {
-        buf.writeByte(event.ordinal());
+        buf.writeByte(event.getId());
     }
 
     public static Ingredient readRecipeIngredient(ByteBuf buf) {
@@ -1662,14 +1689,9 @@ public class MinecraftTypes {
                 List<DebugPathInfo.Node> nodes = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode, false);
 
                 List<DebugPathInfo.Node> targetNodes = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
-                DebugPathInfo.Node[] openSet = new DebugPathInfo.Node[MinecraftTypes.readCount(buf, 1)];
-                for (int i = 0; i < openSet.length; i++) {
-                    openSet[i] = MinecraftTypes.readDebugPathNode(buf);
-                }
-                DebugPathInfo.Node[] closedSet = new DebugPathInfo.Node[MinecraftTypes.readCount(buf, 1)];
-                for (int i = 0; i < closedSet.length; i++) {
-                    closedSet[i] = MinecraftTypes.readDebugPathNode(buf);
-                }
+                List<DebugPathInfo.Node> openSet = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
+                List<DebugPathInfo.Node> closedSet = MinecraftTypes.readList(buf, MinecraftTypes::readDebugPathNode);
+
                 DebugPathInfo.Path.DebugData debugData = new DebugPathInfo.Path.DebugData(targetNodes, openSet, closedSet);
 
                 DebugPathInfo.Path path = new DebugPathInfo.Path(reached, nextNodeIndex, target, nodes, debugData);
@@ -1707,7 +1729,7 @@ public class MinecraftTypes {
             }
             case GAME_EVENT_LISTENERS -> info = new DebugGameEventListenerInfo(MinecraftTypes.readVarInt(buf));
             case NEIGHBOR_UPDATES -> info = new DebugNeighborUpdateInfo(MinecraftTypes.readPosition(buf));
-            case GAME_EVENTS -> info = new DebugGameEventInfo(MinecraftTypes.readVarInt(buf), MinecraftTypes.readPosition(buf));
+            case GAME_EVENTS -> info = new DebugGameEventInfo(MinecraftTypes.readVarInt(buf), Vector3d.from(buf.readDouble(), buf.readDouble(), buf.readDouble()));
             default -> info = null;
         }
         return info;
@@ -1772,16 +1794,8 @@ public class MinecraftTypes {
                 MinecraftTypes.writePosition(buf, pathInfo.path().target());
                 MinecraftTypes.writeList(buf, pathInfo.path().nodes(), MinecraftTypes::writeDebugPathNode);
                 MinecraftTypes.writeList(buf, pathInfo.path().debugData().targetNodes(), MinecraftTypes::writeDebugPathNode);
-
-                MinecraftTypes.writeVarInt(buf, pathInfo.path().debugData().openSet().length);
-                for (DebugPathInfo.Node node : pathInfo.path().debugData().openSet()) {
-                    MinecraftTypes.writeDebugPathNode(buf, node);
-                }
-
-                MinecraftTypes.writeVarInt(buf, pathInfo.path().debugData().closedSet().length);
-                for (DebugPathInfo.Node node : pathInfo.path().debugData().closedSet()) {
-                    MinecraftTypes.writeDebugPathNode(buf, node);
-                }
+                MinecraftTypes.writeList(buf, pathInfo.path().debugData().openSet(), MinecraftTypes::writeDebugPathNode);
+                MinecraftTypes.writeList(buf, pathInfo.path().debugData().closedSet(), MinecraftTypes::writeDebugPathNode);
 
                 buf.writeFloat(pathInfo.maxNodeDistance());
             }
@@ -1822,7 +1836,9 @@ public class MinecraftTypes {
                 DebugGameEventInfo gameEventInfo = (DebugGameEventInfo) debugInfo;
 
                 MinecraftTypes.writeVarInt(buf, gameEventInfo.eventId());
-                MinecraftTypes.writePosition(buf, gameEventInfo.pos());
+                buf.writeDouble(gameEventInfo.pos().getX());
+                buf.writeDouble(gameEventInfo.pos().getY());
+                buf.writeDouble(gameEventInfo.pos().getZ());
             }
         }
     }
