@@ -100,12 +100,13 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
     // https://mcsrc.dev/2/26.2/net/minecraft/network/chat/ComponentSerialization#L120-128
     private ComponentBuilder<?, ?> deserializeFuzzyComponent(NbtMap map) {
         String type = map.getString("type", null);
+        boolean inferType = type == null;
         String text = map.getString("text", null);
-        if (text != null && (type == null || type.equals("text"))) {
+        if (text != null && (inferType || type.equals("text"))) {
             return Component.text().content(text);
         }
         String translate = map.getString("translate", null);
-        if (translate != null && (type == null || type.equals("translatable"))) {
+        if (translate != null && (inferType || type.equals("translatable"))) {
             String fallback = map.getString("fallback", null);
             List<TranslationArgument> translationArguments = HeterogeneousNbtList.getList(map, "with").stream().map(this::deserializeTranslationArgument).toList();
             return Component.translatable()
@@ -114,17 +115,17 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
                 .arguments(translationArguments);
         }
         String keybind = map.getString("keybind", null);
-        if (keybind != null && (type == null || type.equals("keybind"))) {
+        if (keybind != null && (inferType || type.equals("keybind"))) {
             return Component.keybind().keybind(keybind);
         }
         NbtMap score = map.getCompound("score", null);
-        if (score != null && (type == null || type.equals("score"))) {
+        if (score != null && (inferType || type.equals("score"))) {
             return Component.score()
                 .name(score.getString("name", null))
                 .objective(score.getString("objective", null));
         }
         String selector = map.getString("selector", null);
-        if (selector != null && (type == null || type.equals("selector"))) {
+        if (selector != null && (inferType || type.equals("selector"))) {
             Component separator = deserializeOrNull(map.get("separator"));
             return Component.selector()
                 .pattern(selector)
@@ -174,16 +175,17 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
             .separator(separator);
 
         String source = map.getString("source", null);
+        boolean inferSource = source == null;
         String entity = map.getString("entity", null);
-        if (entity != null && (source == null || source.equals("entity"))) {
+        if (entity != null && (inferSource || source.equals("entity"))) {
             return Optional.of(baseBuilder.apply(Component.entityNBT().selector(entity)));
         }
         String block = map.getString("block", null);
-        if (block != null && (source == null || source.equals("block"))) {
+        if (block != null && (inferSource || source.equals("block"))) {
             return Optional.of(baseBuilder.apply(Component.blockNBT().pos(BlockNBTComponent.Pos.fromString(block))));
         }
         String storage = map.getString("storage", null);
-        if (storage != null && (source == null || source.equals("storage"))) {
+        if (storage != null && (inferSource || source.equals("storage"))) {
             return Optional.of(baseBuilder.apply(Component.storageNBT().storage(Key.key(storage))));
         }
         throw new IllegalArgumentException("Don't know how to parse NBT component: " + map);
@@ -210,15 +212,16 @@ final class NbtComponentSerializerImpl implements NbtComponentSerializer {
     Optional<ComponentBuilder<?, ?>> deserializeFuzzyObjectComponent(NbtMap map) {
         Component fallback = deserializeOrNull(map.get("fallback"));
         String object = map.getString("object", null);
+        boolean inferObject = object == null;
         String sprite = map.getString("sprite", null);
-        if (sprite != null && (object == null || object.equals("atlas"))) {
+        if (sprite != null && (inferObject || object.equals("atlas"))) {
             String atlas = map.getString("atlas", null);
             return Optional.of(Component.object()
                 .contents(ObjectContents.sprite(atlas == null ? SpriteObjectContents.DEFAULT_ATLAS : Key.key(atlas), Key.key(sprite)))
                 .fallback(fallback));
         }
         Object player = map.get("player");
-        if (player != null && (object == null || object.equals("player"))) {
+        if (player != null && (inferObject || object.equals("player"))) {
             PlayerHeadObjectContents.Builder contents = ResolvableProfileSerializerImpl.deserialize(player)
                 .hat(map.getBoolean("hat", true));
             return Optional.of(Component.object()
