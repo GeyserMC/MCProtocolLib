@@ -12,25 +12,36 @@ If a fix already exists, identify the commit and the branches that still need it
 If the bug affects the release on `master`, consider that branch first. Keep newer protocol changes on their feature branch.
 
 Group changes that need each other to work. Split fixes that a maintainer can review and merge independently.
-After a rebase or a change of base, inspect the full diff against the new target. Repeat the affected tests.
+Read inline comments and review summaries even after approval. An approval can still ask for a change.
+After updating the branch, inspect the diff against the current target. Adapt callers and fixtures to upstream changes and rerun affected tests.
 
 ## Implement the fix
 
 - Use [mcpl-protocol-audit](../mcpl-protocol-audit/SKILL.md) to establish the behavior before editing a codec.
-- Reuse named constants for sentinel values. Keep matching read and write helpers together and inspect all callers.
-- For frequently changing IDs, look for an existing generator in [mappings-generator](https://github.com/GeyserMC/mappings-generator).
-  Update the source of generated data. Account for gaps in IDs before relying on enum order.
+- Reuse named constants for sentinel values. Pair read and write helpers. Search for other packets that encode the same value.
+  For example, a player name limit can apply to login, profiles, and player list updates.
+- Put exact-match and fallback rules in the lookup that owns them. Pass the original value before any lossy conversion.
+- Follow nearby NBT listener conventions. If an absent key and a null result mean the same thing, read the value once.
+- When a decoder already has a collection, let the constructor take one defensive copy. Preserve the required order and equality semantics.
+- Check [mappings-generator](https://github.com/GeyserMC/mappings-generator) for generated constants, even inside handwritten packet classes.
+  If a generator owns the data, prepare a companion change for the same Minecraft version.
+  Run `./gradlew runMCPL` in the generator checkout and compare its output with the packet constants.
 - Check whether constructors, setters, and Lombok methods can create invalid states. For example, changing a section coordinate alone can invalidate absolute block positions.
 - Remove obsolete API paths that preserve incorrect semantics. Identify downstream callers and explain how to migrate them.
   If a caller needs a separate fix, link the companion change when available.
 
-## Select a regression test
+## Decide what to test
 
-Start with the existing packet test. Choose an input that fails before the fix and demonstrates a difference a caller can observe.
-Explain unusual setup, such as a loop that forces a palette resize. Skip assertions that only repeat a getter or constant.
+Ask what failure the test would catch and where the expected result comes from.
 
-Prefer a GameTest against the matching server for changing limits, registry IDs, and other release-specific behavior.
-If that environment is unavailable, state what remains untested. Avoid copying a release's entire packet into a byte fixture.
+- For a library bug, extend the closest packet or serializer suite. Choose an input that fails before the fix.
+  Test behavior directly. For example, test set membership for value equality without depending on an event that can gain its own decoder.
+- For a claim about vanilla, compare with the matching codec or use a GameTest for server behavior.
+  A round trip through two MCProtocolLib methods can pass when both use the same wrong encoding.
+- Skip tests that only exercise Lombok accessors, repeat an enum table, or pin a release's packet IDs.
+  If you lack an independent reference, describe the verification gap. Keep exploratory probes local.
 
-Run `./gradlew :protocol:test` with Java 21 for protocol changes. Run `./gradlew :protocol:build` for the full protocol build.
+Explain unusual fixtures, such as a loop that forces a palette resize.
+Run `./gradlew :protocol:test` with Java 21 for protocol changes and `./gradlew :text-serializer-nbt:test` for text serialization.
+Use `./gradlew :protocol:build` for the full protocol build.
 Use [mcpl-pr-description](../mcpl-pr-description/SKILL.md) to prepare the review draft.

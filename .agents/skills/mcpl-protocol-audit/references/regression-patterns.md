@@ -10,3 +10,7 @@
 | [Obsolete semantics](https://github.com/GeyserMC/MCProtocolLib/pull/998) | Vary the event parameter. Check where the server decides to send the event and whether the client uses the parameter. |
 | [Empty payloads](https://github.com/GeyserMC/MCProtocolLib/pull/1008) | Send an empty update for a nonzero section. Check which coordinates survive without entries. |
 | [Collection counts](https://github.com/GeyserMC/MCProtocolLib/pull/1037) | Include a skipped entry between two valid entries. Compare the encoded count with the elements the reader consumes. |
+| [Ignored parameters](https://github.com/GeyserMC/MCProtocolLib/pull/1017) | Try clone buttons 0, 1, 2 and both signed byte extremes. Compare the handler's action with the byte a proxy forwards. |
+| [Fallback values](https://github.com/GeyserMC/MCProtocolLib/pull/996) | Try spark axes 0 through 2, then -1 and 3. Check whether both outliers produce unrestricted sparks and which value the writer emits. |
+| [Exact matches](https://github.com/GeyserMC/MCProtocolLib/pull/1003) | Compare demo hint 101 with 101.5. Check whether converting to an integer first turns an unknown hint into a valid one. |
+| [Numeric flags](https://github.com/GeyserMC/MCProtocolLib/pull/1011) | Compare a missing decoration, zero, and a nonzero fraction. Inspect both the resulting style and the tag type written back. |

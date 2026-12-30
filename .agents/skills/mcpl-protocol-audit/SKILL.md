@@ -9,9 +9,12 @@ description: Compare MCProtocolLib packets with vanilla Java Edition. Use to inv
 2. Trace the sender, encoder, decoder, and handler for that version. Record separately what vanilla sends, accepts, and acts on.
    A receiver can support a value that the normal client never sends. A sender can decide whether to send an event before the handler sees it.
 3. Compare field order, types, conversions, and conditional branches with MCProtocolLib. Follow shared helpers and defaults.
+   Before indexing an enum, try values outside its range. Trace whether the handler rejects, ignores, or maps them to a fallback.
+   Check for gaps between valid IDs. An unused parameter can still matter to a proxy that forwards the packet.
    Pick distinct values from the [regression patterns](references/regression-patterns.md) that expose the suspected difference.
 4. Test each direction independently when possible. Decode vanilla output with MCProtocolLib and feed MCProtocolLib output to the vanilla reader.
    Compare the resulting values and remaining bytes. For a handler bug, also inspect the resulting state.
+   Record whether forwarding preserves the original bytes or writes a canonical value. Check the effect on downstream consumers.
    An MCProtocolLib round trip alone can hide a symmetric mistake.
 5. For a suspected regression, compare the same code in the last working and first affected releases.
    Narrow the interval with intermediate releases. If the boundary is unknown, name only the releases you inspected.
