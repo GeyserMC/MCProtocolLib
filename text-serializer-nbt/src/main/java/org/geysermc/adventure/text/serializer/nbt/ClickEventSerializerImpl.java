@@ -39,7 +39,8 @@ final class ClickEventSerializerImpl {
             }
             case ClickEvent.Action.Custom ignored -> {
                 Key id = Key.key(map.getString("id"));
-                yield map.containsKey("payload") ? ClickEvent.custom(id, deserializePayload(map.get("payload"))) : ClickEvent.custom(id);
+                Object payload = map.get("payload");
+                yield payload != null ? ClickEvent.custom(id, deserializePayload(payload)) : ClickEvent.custom(id);
             }
         };
     }
