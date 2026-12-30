@@ -35,6 +35,11 @@ public class ClientboundTransferPacket implements MinecraftPacket {
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeString(out, this.host);
         MinecraftTypes.writeVarInt(out, this.port);
+        MinecraftTypes.writeVarInt(out, this.properties.size());
+        this.properties.forEach((key, value) -> {
+            MinecraftTypes.writeString(out, key);
+            MinecraftTypes.writeString(out, value);
+        });
     }
 
     @Override
