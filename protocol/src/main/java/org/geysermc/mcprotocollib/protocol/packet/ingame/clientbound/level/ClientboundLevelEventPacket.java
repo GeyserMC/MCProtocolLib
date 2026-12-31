@@ -81,7 +81,7 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
         } else if (this.data instanceof BreakBlockEventData) {
             value = ((BreakBlockEventData) this.data).getBlockState();
         } else if (this.data instanceof BreakPotionEventData) {
-            value = ((BreakPotionEventData) this.data).getPotionId();
+            value = ((BreakPotionEventData) this.data).getColor();
         } else if (this.data instanceof BonemealGrowEventData) {
             value = ((BonemealGrowEventData) this.data).getParticleCount();
         } else if (this.data instanceof ComposterEventData) {
