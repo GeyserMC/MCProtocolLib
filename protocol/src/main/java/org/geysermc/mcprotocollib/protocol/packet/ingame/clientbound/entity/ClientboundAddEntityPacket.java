@@ -68,7 +68,7 @@ public class ClientboundAddEntityPacket implements MinecraftPacket {
         if (this.type == EntityType.MINECART) {
             this.data = MinecartType.from(data);
         } else if (this.type == EntityType.ITEM_FRAME || this.type == EntityType.GLOW_ITEM_FRAME || this.type == EntityType.PAINTING) {
-            this.data = Direction.VALUES[data];
+            this.data = Direction.from3DDataValue(data);
         } else if (this.type == EntityType.FALLING_BLOCK) {
             this.data = new FallingBlockData(data);
         } else if (this.type.isProjectile()) {
