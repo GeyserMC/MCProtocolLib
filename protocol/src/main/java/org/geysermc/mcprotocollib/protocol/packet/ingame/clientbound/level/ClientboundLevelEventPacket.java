@@ -14,7 +14,6 @@ import org.geysermc.mcprotocollib.protocol.data.game.level.event.BreakPotionEven
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.ComposterEventData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.DragonFireballEventData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.ElectricSparkData;
-import org.geysermc.mcprotocollib.protocol.data.game.level.event.FireExtinguishData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.LevelEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.LevelEventData;
 import org.geysermc.mcprotocollib.protocol.data.game.level.event.LevelEventType;
@@ -44,7 +43,6 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
         int value = in.readInt();
         if (this.event instanceof LevelEventType levelEventType) {
             switch (levelEventType) {
-                case SOUND_EXTINGUISH_FIRE -> this.data = FireExtinguishData.from(value);
                 case SOUND_PLAY_JUKEBOX_SONG -> this.data = new RecordEventData(value);
                 case PARTICLES_SHOOT_SMOKE, PARTICLES_SHOOT_WHITE_SMOKE -> this.data = new SmokeEventData(Direction.from3DDataValue(value));
                 case PARTICLES_AND_SOUND_DESTROY_BLOCK, PARTICLES_DESTROY_BLOCK, PARTICLES_AND_SOUND_BRUSH_BLOCK_COMPLETE -> this.data = new BreakBlockEventData(value);
@@ -72,9 +70,7 @@ public class ClientboundLevelEventPacket implements MinecraftPacket {
         MinecraftTypes.writeLevelEvent(out, this.event);
         MinecraftTypes.writePosition(out, this.position);
         int value;
-        if (this.data instanceof FireExtinguishData) {
-            value = ((FireExtinguishData) this.data).ordinal();
-        } else if (this.data instanceof RecordEventData) {
+        if (this.data instanceof RecordEventData) {
             value = ((RecordEventData) this.data).getRecordId();
         } else if (this.data instanceof SmokeEventData) {
             value = ((SmokeEventData) this.data).getDirection().ordinal();
