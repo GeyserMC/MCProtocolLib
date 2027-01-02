@@ -1,29 +1,33 @@
 package org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard;
 
 import io.netty.buffer.ByteBuf;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.With;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftPacket;
 import org.geysermc.mcprotocollib.protocol.codec.MinecraftTypes;
 import org.geysermc.mcprotocollib.protocol.data.game.scoreboard.ScoreboardPosition;
+import org.jspecify.annotations.Nullable;
 
 @Data
 @With
-@AllArgsConstructor
 public class ClientboundSetDisplayObjectivePacket implements MinecraftPacket {
     private final ScoreboardPosition position;
-    private final String name;
+    /** Null clears the display slot. */
+    private final @Nullable String name;
+
+    public ClientboundSetDisplayObjectivePacket(ScoreboardPosition position, @Nullable String name) {
+        this.position = position;
+        this.name = name == null || name.isEmpty() ? null : name;
+    }
 
     public ClientboundSetDisplayObjectivePacket(ByteBuf in) {
-        this.position = ScoreboardPosition.from(MinecraftTypes.readVarInt(in));
-        this.name = MinecraftTypes.readString(in);
+        this(ScoreboardPosition.from(MinecraftTypes.readVarInt(in)), MinecraftTypes.readString(in));
     }
 
     @Override
     public void serialize(ByteBuf out) {
         MinecraftTypes.writeVarInt(out, this.position.ordinal());
-        MinecraftTypes.writeString(out, this.name);
+        MinecraftTypes.writeString(out, this.name == null ? "" : this.name);
     }
 
     @Override
