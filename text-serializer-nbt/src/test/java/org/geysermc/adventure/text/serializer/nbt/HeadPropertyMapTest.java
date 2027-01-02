@@ -13,10 +13,10 @@ class HeadPropertyMapTest {
     @Test
     void retainEveryValueUnderThePropertyName() {
         NbtMap properties = NbtMap.builder().putList("textures", NbtType.STRING, "first", "second").build();
-        var profile = ResolvableProfileSerializerImpl.deserialize(NbtMap.builder().putCompound("properties", properties).build()).build();
+        var profile = ResolvableProfileSerializerImpl.deserialize(NbtMap.builder().putCompound("properties", properties).build(), true);
         assertEquals(List.of(PlayerHeadObjectContents.property("textures", "first"),
                 PlayerHeadObjectContents.property("textures", "second")), profile.profileProperties());
         var encoded = ResolvableProfileSerializerImpl.serialize(profile);
-        assertEquals(profile, ResolvableProfileSerializerImpl.deserialize(encoded).build());
+        assertEquals(profile, ResolvableProfileSerializerImpl.deserialize(encoded, true));
     }
 }
