@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 @AllArgsConstructor
 public enum EntityEventType implements EntityEvent {
-    TIPPED_ARROW_EMIT_PARTICLES(0),
+    EVENT_POTION_PUFF(0),
     JUMP(1),
     KINETIC_HIT(2),
     DEATH(3),

@@ -13,10 +13,10 @@ public class ClientboundSetEquipmentPacketTest extends PacketTest {
     public void setup() {
         this.setPackets(
                 new ClientboundSetEquipmentPacket(1, new Equipment[]{
-                        new Equipment(EquipmentSlot.BOOTS, new ItemStack(1))}),
+                        new Equipment(EquipmentSlot.FEET, new ItemStack(1))}),
                 new ClientboundSetEquipmentPacket(2, new Equipment[]{
-                        new Equipment(EquipmentSlot.CHESTPLATE, new ItemStack(2)),
-                        new Equipment(EquipmentSlot.HELMET, new ItemStack(3))
+                        new Equipment(EquipmentSlot.CHEST, new ItemStack(2)),
+                        new Equipment(EquipmentSlot.HEAD, new ItemStack(3))
                 })
         );
     }

@@ -1,13 +1,13 @@
 package org.geysermc.mcprotocollib.protocol.data.game.entity.player;
 
 public enum PlayerState {
-    LEAVE_BED,
+    STOP_SLEEPING,
     START_SPRINTING,
     STOP_SPRINTING,
-    START_HORSE_JUMP,
-    STOP_HORSE_JUMP,
-    OPEN_VEHICLE_INVENTORY,
-    START_ELYTRA_FLYING;
+    START_RIDING_JUMP,
+    STOP_RIDING_JUMP,
+    OPEN_INVENTORY,
+    START_FALL_FLYING;
 
     private static final PlayerState[] VALUES = values();
 
