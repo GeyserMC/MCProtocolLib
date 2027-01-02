@@ -25,6 +25,7 @@ dependencies {
     api(libs.slf4j.api)
 
     // Kyori adventure
+    implementation(libs.adventure.nbt)
     api(libs.adventure.text.serializer.gson)
     api(project(":text-serializer-nbt"))
 
