@@ -45,7 +45,7 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
     public ClientboundUpdateAdvancementsPacket(ByteBuf in) {
         this.reset = in.readBoolean();
 
-        this.advancements = new Advancement[MinecraftTypes.readVarInt(in)];
+        this.advancements = new Advancement[MinecraftTypes.readCount(in, 1)];
         for (int i = 0; i < this.advancements.length; i++) {
             Key id = MinecraftTypes.readResourceLocation(in);
             Key parentId = MinecraftTypes.readNullable(in, MinecraftTypes::readResourceLocation);
@@ -74,7 +74,7 @@ public class ClientboundUpdateAdvancementsPacket implements MinecraftPacket {
             this.advancements[i] = new Advancement(id, requirements, parentId, displayData, sendTelemetryEvent, posX, posY);
         }
 
-        this.removedAdvancements = new Key[MinecraftTypes.readVarInt(in)];
+        this.removedAdvancements = new Key[MinecraftTypes.readCount(in, 1)];
         for (int i = 0; i < this.removedAdvancements.length; i++) {
             this.removedAdvancements[i] = MinecraftTypes.readResourceLocation(in);
         }

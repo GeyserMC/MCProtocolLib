@@ -35,7 +35,7 @@ public class ClientboundMapItemDataPacket implements MinecraftPacket {
         this.mapId = MinecraftTypes.readVarInt(in);
         this.scale = in.readByte();
         this.locked = in.readBoolean();
-        this.icons = in.readBoolean() ? new MapIcon[MinecraftTypes.readVarInt(in)] : null;
+        this.icons = in.readBoolean() ? new MapIcon[MinecraftTypes.readCount(in, 1)] : null;
         if (this.icons != null) {
             for (int index = 0; index < this.icons.length; index++) {
                 int type = MinecraftTypes.readVarInt(in);
